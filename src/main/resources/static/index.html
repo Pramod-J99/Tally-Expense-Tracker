@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Tally</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/dm-sans.woff2" crossorigin>
+  <link rel="stylesheet" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body class="auth-page">
+  <main class="auth-layout">
+    <section class="auth-pane">
+      <div class="brand"><img src="/assets/mark.svg" alt="" width="39" height="39">Tally</div>
+      <button type="button" id="theme" class="icon-btn theme" aria-label="Toggle dark mode" title="Toggle dark mode">☾</button><div class="auth-box">
+        <h1 id="authHeading">Welcome back</h1>
+        <p id="authCaption">Sign in to your personal expense tracker.</p>
+        <div class="switcher" role="group" aria-label="Account access">
+          <button type="button" id="loginTab" aria-pressed="true">Sign in</button>
+          <button type="button" id="registerTab" aria-pressed="false">Create account</button>
+        </div>
+        <noscript>Please enable JavaScript to use Tally.</noscript>
+        <form id="authForm" method="post">
+          <div id="nameField" class="field" hidden>
+            <label for="fullName">Full name</label>
+            <div class="input-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
+              <input id="fullName" class="form-control" autocomplete="name" maxlength="100" placeholder="Your full name" disabled>
+            </div>
+          </div>
+          <div class="field">
+            <label for="email">Email address</label>
+            <div class="input-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg>
+              <input id="email" type="email" class="form-control" autocomplete="username" maxlength="254" placeholder="you@example.com" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#lock"></use></svg>
+              <input id="password" type="password" class="form-control" autocomplete="current-password" maxlength="72" placeholder="Enter your password" required>
+              <button type="button" id="togglePassword" class="icon-btn" aria-label="Show password"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg></button>
+            </div>
+            <small id="passwordHint" hidden>Use at least 8 characters and at most 72 UTF-8 bytes.</small>
+          </div>
+          <div class="message" role="alert" id="authError" hidden></div>
+          <button type="submit" class="btn action" id="authSubmit"><span>Sign in</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow"></use></svg></button>
+        </form>
+        <button type="button" id="forgot" class="link-button">Forgot password?</button>
+        <dialog id="resetDialog" aria-label="Reset password">
+          <h2>Reset password</h2>
+          <form id="resetForm" method="dialog">
+            <label for="resetEmail">Account email</label>
+            <input type="email" id="resetEmail" class="form-control" required maxlength="254">
+            <div id="secondStep" hidden>
+              <p>If the address is registered, check your inbox for a code. It expires in 10 minutes.</p>
+              <label for="otp">Six-digit code</label>
+              <input id="otp" class="form-control" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" disabled required>
+              <label for="fresh">New password</label>
+              <input type="password" class="form-control" id="fresh" minlength="8" maxlength="72" autocomplete="new-password" required disabled>
+            </div>
+            <div id="resetError" role="alert" class="message" hidden></div>
+            <div class="dialog-actions">
+              <button type="button" class="btn outline" id="cancelReset">Cancel</button>
+              <button id="requestCode" class="btn action">Email code</button>
+            </div>
+          </form>
+        </dialog>
+      </div>
+      <div class="privacy"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#shield"></use></svg> Only you can see your expenses.</div>
+    </section>
+    <aside class="scenery" aria-label="Tally personal expense tracker">
+      <p>A clearer view of<br>your spending.</p>
+    </aside>
+  </main>
+</body>
+</html>

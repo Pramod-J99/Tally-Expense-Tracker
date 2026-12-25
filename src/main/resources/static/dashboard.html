@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Tally</title>
+  <link rel="icon" href="/assets/mark.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/dm-sans.woff2" crossorigin>
+  <link rel="stylesheet" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/assets/finance.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body class="dashboard-page">
+  <noscript>Please enable JavaScript to use Tally.</noscript>
+  <div id="dashboard" hidden>
+    <header class="masthead">
+      <div class="wrap d-flex align-items-center justify-content-between">
+        <div class="brand"><img src="/assets/mark.svg" alt="" width="39" height="39">Tally</div>
+        <nav id="tabs" aria-label="Main">
+          <button data-screen="overview" aria-pressed="true">Overview</button>
+          <button data-screen="plan">Monthly plan</button>
+          <button data-screen="trends">Trends</button>
+        </nav>
+        <div class="account d-flex align-items-center">
+          <button type="button" id="theme" class="icon-btn theme" aria-label="Toggle dark mode" title="Toggle dark mode">☾</button><button id="profile" aria-label="Account settings" title="Account settings"><span class="avatar" id="avatar" aria-hidden="true"></span>
+          <span id="userName"></span></button>
+          <button id="logout" type="button" class="quiet"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#logout"></use></svg> Log out</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="budgetWarning" role="status" hidden></div>
+      <div id="overview">
+      <div class="page-head">
+        <h1>Dashboard</h1>
+        <details class="period" id="dateMenu">
+          <summary class="btn outline"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#calendar"></use></svg><span id="rangeLabel">All time</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#down"></use></svg></summary>
+          <div class="date-panel panel">
+            <div class="presets">
+              <button data-period="all">All time</button>
+              <button data-period="month">This month</button>
+              <button data-period="last">Last month</button>
+              <button data-period="year">This year</button>
+            </div>
+            <form id="dateForm">
+              <label for="startDate">From</label>
+              <input type="date" id="startDate" class="form-control" min="0001-01-01" max="9999-12-31">
+              <label for="endDate">To</label>
+              <input type="date" id="endDate" class="form-control" min="0001-01-01" max="9999-12-31">
+              <button class="btn action w-100">Apply dates</button>
+            </form>
+          </div>
+        </details>
+        <button class="btn action" id="add" type="button"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg> Add expense</button>
+      </div>
+      <div id="loadError" class="message" role="alert" hidden>
+        <span></span> <button class="link-button" id="retry">Retry</button>
+      </div>
+      <section id="summary" class="summary-grid" aria-label="Spending overview">
+        <div class="total-card panel">
+          <h2><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#wallet"></use></svg> Total spending</h2>
+          <div id="total">—</div>
+          <div id="count" aria-live="polite">Loading expenses…</div>
+        </div>
+        <div class="breakdown panel">
+          <h2>Spending by category</h2><span id="highest"></span>
+          <div class="chart-content">
+            <div id="donut" aria-hidden="true">
+              <div><strong id="categoryCount">0</strong><span id="categoryLabel">Categories</span></div>
+            </div>
+            <div id="legend"></div>
+          </div>
+        </div>
+      </section>
+      <section class="ledger panel" aria-labelledby="expensesHeading">
+        <div class="ledger-head">
+          <h2 id="expensesHeading">Expenses</h2>
+          <input type="search" class="form-control" id="search" placeholder="Search expenses" aria-label="Search expenses by name" maxlength="120">
+          <div class="select-icon">
+            <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#filter"></use></svg>
+            <select class="form-select" aria-label="Filter by category" id="categoryFilter">
+              <option value="">All categories</option>
+            </select>
+          </div>
+          <div class="exports">
+            <button id="pdf" title="Download all matching expenses as PDF">↓ PDF</button>
+            <button id="xlsx" title="Download all matching expenses as Excel">↓ Excel</button>
+          </div>
+        </div>
+        <table class="table mb-0" aria-label="Expenses, newest first">
+          <thead><tr>
+            <th scope="col">Expense</th><th scope="col">Category</th><th scope="col">Date</th>
+            <th scope="col" class="text-end">Amount</th><th scope="col" class="text-end">Actions</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div id="empty" class="empty" hidden>
+          <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#receipt"></use></svg></div>
+          <h3></h3><p></p><button type="button" class="link-button" id="emptyAction"></button>
+        </div>
+        <div class="pagination-bar" id="pagination" hidden>
+          <span id="pageLabel"></span>
+          <div class="d-flex gap-2">
+            <button type="button" class="icon-btn" id="prev" aria-label="Previous page"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#left"></use></svg></button>
+            <button type="button" class="icon-btn" id="next" aria-label="Next page"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#right"></use></svg></button>
+          </div>
+        </div>
+      </section>
+      </div>
+      <section id="plan" hidden>
+        <div class="page-head"><h1>Monthly plan</h1>
+          <input type="month" class="form-control month" aria-label="Plan month" id="month" required min="1900-01" max="9999-12">
+        </div>
+        <div class="metrics">
+          <div class="panel"><span>Income</span><strong id="earnings"></strong></div>
+          <div class="panel"><span>Expenses</span><strong id="outflow"></strong></div>
+          <div class="panel"><span>Savings</span><strong id="saved"></strong></div>
+        </div>
+        <div class="panel section-card">
+          <div class="split"><h2>Spending limit</h2><button id="setBudget" class="link-button">Set budget</button></div>
+          <progress id="meter" max="100" value="0"></progress>
+          <p id="budgetStatus" role="status"></p>
+        </div>
+        <div class="twocol">
+          <section class="panel section-card">
+            <div class="split"><h2>Income</h2><button class="link-button" id="income">+ Add income</button></div>
+            <p>Salary and other income for the selected month.</p>
+            <div id="payments"></div>
+          </section>
+          <section class="panel section-card">
+            <div class="split"><h2>Recurring expenses</h2><button class="link-button" id="repeat">+ Add rule</button></div>
+            <p>All active rules. Charges count when posted.</p>
+            <div id="subscriptions"></div>
+          </section>
+        </div>
+      </section>
+      <section id="trends" hidden>
+        <div class="page-head"><h1>Spending trends</h1>
+          <select class="form-select" id="interval" aria-label="Time interval">
+            <option value="daily">Daily</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+          </select>
+          <input type="month" id="chartMonth" class="form-control month" aria-label="Chart month" min="1900-01" max="9999-12">
+        </div>
+        <div class="panel section-card">
+          <h2 id="chartHeading"></h2>
+          <p id="insight"></p>
+          <div id="chart" aria-label="Spending comparison"></div>
+          <p id="chartReadout" role="status"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="manage" aria-labelledby="manageTitle">
+    <form id="manageForm" method="dialog">
+      <h2 id="manageTitle"></h2>
+      <div id="fields"></div>
+      <div class="message" role="alert" id="manageError" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn outline" data-close>Cancel</button>
+        <button class="btn action" id="manageSave">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="expenseForm" method="dialog">
+      <div class="dialog-head">
+        <h2 id="editorTitle">Add expense</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button>
+      </div>
+      <div class="field">
+        <label for="title">Title</label>
+        <input class="form-control" id="title" maxlength="120" required placeholder="e.g. Groceries" autofocus>
+      </div>
+      <div class="row gx-3">
+        <div class="col-6 field">
+          <label for="amount">Amount (<span id="currency">INR</span>)</label>
+          <input type="number" class="form-control" id="amount" placeholder="0.00" step="0.01" inputmode="decimal" min="0.01" max="9999999999.99" required>
+        </div>
+        <div class="col-6 field">
+          <label for="expenseDate">Date</label>
+          <input type="date" class="form-control" id="expenseDate" min="0001-01-01" max="9999-12-31" required>
+        </div>
+      </div>
+      <div class="field">
+        <div class="split"><label for="category">Category</label><button type="button" class="link-button" id="newLabel">+ New category</button></div>
+        <select class="form-select" id="category" required><option value="" disabled selected>Select a category</option></select>
+      </div>
+      <div class="field">
+        <label for="description">Description <span>(optional)</span></label>
+        <textarea class="form-control" id="description" placeholder="Add a note" maxlength="500" rows="3"></textarea>
+      </div>
+      <div class="message" role="alert" id="editError" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn outline" data-close>Cancel</button>
+        <button type="submit" class="btn action" id="save">Add expense</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirmation" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Delete expense?</h2>
+    <p>Remove “<strong id="deleteTitle"></strong>” from your expenses? This cannot be undone.</p>
+    <div class="message" role="alert" id="deleteError" hidden></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn outline" data-close autofocus>Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmDelete">Delete expense</button>
+    </div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>
