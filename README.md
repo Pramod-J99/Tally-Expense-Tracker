@@ -1,5 +1,7 @@
 # Tally 2 · Personal expense tracker
 
+Live WEBSITE : https://tally-expense-tracker.onrender.com/
+
 **Already using Tally?** Follow the [Windows upgrade and feature guide](UPGRADE.md) before starting the new version. It includes backup steps, INR settings and email password recovery.
 
 [Monthly plan](docs/monthly-plan.png) · [Dark mode](docs/dark.png)
