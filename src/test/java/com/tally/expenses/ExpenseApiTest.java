@@ -190,6 +190,33 @@ class ExpenseApiTest {
     }
 
     @Test
+    void resetNeverEmailsAnUnregisteredAddress() throws Exception {
+        org.mockito.Mockito.when(mail.ready()).thenReturn(true);
+        mvc.perform(post("/api/auth/forgot-password").contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(java.util.Map.of("email",email()))))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        org.mockito.Mockito.verify(mail, org.mockito.Mockito.never())
+                .send(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void providerFailureLeavesNoValidCodeOrSensitiveResponse() throws Exception {
+        String address = email();
+        register(address);
+        org.mockito.Mockito.when(mail.ready()).thenReturn(true);
+        var code = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.doThrow(new org.springframework.mail.MailSendException("private provider error"))
+                .when(mail).send(org.mockito.Mockito.eq(address),code.capture());
+        mvc.perform(post("/api/auth/forgot-password").contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(java.util.Map.of("email",address))))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        mvc.perform(post("/api/auth/reset-password").contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(java.util.Map.of("email",address,"code",code.getValue(),
+                                "password","new passphrase"))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void resetIsSingleUseAndRevokesTokens() throws Exception {
         String address = email();
         String token = register(address);

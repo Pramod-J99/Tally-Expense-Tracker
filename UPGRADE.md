@@ -56,7 +56,9 @@ For future sessions run `docker compose -p expense-tracker start` or `docker com
 
 ## 4. Enable email password recovery
 
-Everything else works without email configuration. Tally needs a sending mailbox or SMTP service to send real codes. The repository contains no credentials. Do not post passwords or reset codes in chat.
+**Render Free** uses [Brevo over HTTPS](BREVO.md). Configure your verified sender and API key in Render.
+
+**Local Gmail or SMTP** uses the steps below. Everything else works without email configuration. The repository contains no credentials. Do not post passwords or reset codes in chat.
 
 1. Choose an SMTP provider supporting STARTTLS on port 587. For example, if Gmail allows app passwords for your account, enable two-step verification and generate a dedicated [app password](https://support.google.com/accounts/answer/185833). Use your own verified sender address.
 2. Create a local file called `.env` beside `compose.yaml`. For Gmail, use the following settings with your own address and dedicated app password. Remove spaces from the generated Google app password. Keep this file private and out of Git.
@@ -69,7 +71,7 @@ MAIL_PASSWORD=your-app-password
 MAIL_FROM=your-address@example.com
 ```
 
-3. Run `docker compose -p expense-tracker up -d --force-recreate app`. For a native JVM or Render, set the five values as runtime environment variables and restart the app.
+3. Run `docker compose -p expense-tracker up -d --force-recreate app`. For a native JVM with SMTP access, set the five values as runtime environment variables and restart the app.
 4. Sign out and use **Forgot password?**. Enter the registered email, then check the inbox and spam folder. A code expires after 10 minutes or five unsuccessful attempts. Wait at least 60 seconds before requesting another. Successful resets invalidate prior JWTs.
 5. If delivery fails, check the sender's SMTP policy, credentials, outbound port access and logs. Some free hosts restrict outbound SMTP. Apply request limits at your gateway for public deployments.
 

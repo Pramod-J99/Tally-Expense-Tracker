@@ -5,6 +5,7 @@ import com.tally.expenses.service.ResetMailer;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailException;
@@ -17,6 +18,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Locale;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -40,7 +42,7 @@ public class RecoveryController {
     @PostMapping("/forgot-password")
     public ResponseEntity<?> request(@Valid @RequestBody Address address) {
         if (!mail.ready())
-            return ResponseEntity.status(503).body(new ApiError(503,"Email recovery needs SMTP setup. See UPGRADE.md."));
+            return ResponseEntity.status(503).body(new ApiError(503,"Password reset is temporarily unavailable. Please try again later."));
         Long id = lock(address.email());
         long now = Instant.now().getEpochSecond();
         if (id!=null && db.queryForObject("select count(*) from resets where user_id=? and issued>?",
@@ -52,7 +54,8 @@ public class RecoveryController {
                 mail.send(address.email().strip().toLowerCase(Locale.ROOT),code);
             } catch (MailException ex) {
                 db.update("delete from resets where user_id=?",id);
-                return ResponseEntity.status(503).body(new ApiError(503,"Email delivery failed. Check SMTP settings."));
+                // Keep the same public response for registered and unknown addresses.
+                log.warn("Reset email delivery failed. The pending code was discarded.");
             }
         }
         return ResponseEntity.noContent().build();

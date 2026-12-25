@@ -107,7 +107,7 @@ flowchart TD
     Recurring["RecurringService · scheduled once per minute"] --> JDBC
     Security -->|Public recovery| Recovery["RecoveryController"]
     Recovery --> JDBC
-    Recovery --> Mail["ResetMailer · SMTP with STARTTLS"]
+    Recovery --> Mail["ResetMailer · Brevo HTTPS or SMTP with STARTTLS"]
     JDBC --> DB
 ```
 
@@ -138,7 +138,7 @@ Base URL for local use is `http://localhost:8080`. Send `Content-Type: applicati
 |---|---|---|---|
 | POST | `/api/auth/register` | Full name, email, password | 201 · token, expiry and account |
 | POST | `/api/auth/login` | Email and password | 200 · token, expiry and account |
-| POST | `/api/auth/forgot-password` | `{"email":"maya@example.org"}` | 204 · email if registered. SMTP configuration required. |
+| POST | `/api/auth/forgot-password` | `{"email":"maya@example.org"}` | 204 · generic response. [Email configuration](BREVO.md) required. |
 | POST | `/api/auth/reset-password` | Email, six-digit string `code` and new `password` | 204 · all old tokens revoked |
 | GET | `/api/finance` | None | 200 · name, currency, photo, labels, budgets, entries and daily spending |
 | PUT | `/api/finance/profile` | `{"fullName":"Maya","currency":"INR","photo":null}` | 204 · photo accepts a JPEG data URL up to 180,000 characters or null to remove |
@@ -304,7 +304,8 @@ Run `mvn clean verify` to compile, test and build `target/tally.jar`. The defaul
 | Suite | Tests | Coverage |
 |---|---:|---|
 | `ExpenseServiceTest` | 8 | Mockito repository, real mapper, ownership, CRUD, validation, pages and exact totals |
-| `ExpenseApiTest` | 8 | Budget, income, profiles, recurring charges, OTP, labels, search, Spring MVC, real security chain, login errors, account isolation, persistence, date filters and summary across pages |
+| `ResetMailerTest` | 9 | Brevo HTTP contract, recipient isolation, sender configuration, provider errors and SMTP settings |
+| `ExpenseApiTest` | 10 | Budget, income, profiles, recurring charges, OTP, labels, search, Spring MVC, real security chain, login errors, account isolation, persistence, date filters and summary across pages |
 | `JwtServiceTest` | 2 | Production secret checks, ephemeral key isolation and subject round trip |
 
 To repeat the suite on PostgreSQL, use a separate disposable test database. The integration tests commit test users and expenses. Run the database creation command once, then rerun the Maven line as needed. These examples use a POSIX shell.
@@ -319,6 +320,8 @@ TEST_DB_USERNAME=tally TEST_DB_PASSWORD=tally_local mvn test
 **Manual acceptance check.** Register Alice, add nine purchases and confirm that the total spans two pages. Edit the amount, filter by category, and set both date bounds to the purchase day. Delete one row. Open a private browser window and register Bob. Check his empty list and zero total. A request for Alice's ID under Bob's token should return 404. Log out and open `/dashboard.html` again to check the redirect.
 
 ## Deploy to Render
+
+For password resets on Render Free, follow [Brevo setup](BREVO.md) to add `BREVO_API_KEY` and `MAIL_FROM`. Keep both values in your service environment.
 
 Use this walkthrough for a personal demo. The same Dockerfile can be used by Railway or Koyeb with a PostgreSQL endpoint, runtime secrets and the appropriate HTTP port. Check each provider's current eligibility, region availability, quotas and pricing before you create resources. [Render's free service documentation](https://render.com/docs/free) describes idle spin-down, cold starts and usage limits. The free plan is intended for development and demos. Choose hosting and backups that meet your availability and recovery needs before storing real financial records.
 
@@ -391,7 +394,7 @@ Render references · [Web services](https://render.com/docs/web-services) · [Do
 ### Before public use
 
 - Terminate HTTPS at a trusted proxy, forward only sanitized headers, and restrict direct access to the application port. Production honors forwarded headers. The browser and backend should share an origin.
-- Configure rate limits and request-size limits at the edge, especially for the public registration and login endpoints. Registration is open. Configure the SMTP sender and plan for account abuse and email verification before inviting external users.
+- Configure rate limits and request-size limits at the edge, especially for the public registration and login endpoints. Registration is open. Configure the email sender and plan for account abuse and email verification before inviting external users.
 - Protect the database and signing secret, configure encrypted backups and test restoration. Monitor startup, database capacity, failed logins and application errors. Keep supported JDK, Spring and image versions patched.
 - Use a short token lifetime appropriate for the risk. Consider server-side revocation if logout must invalidate all copies immediately. Revisit the browser storage strategy and CSRF controls if you switch to cookies.
 - Keep persistent records in PostgreSQL. Render's local filesystem is ephemeral. Check the cost of outbound traffic, estimated build minutes, cold starts and database retention limits.
@@ -432,7 +435,7 @@ Use these after you have run the project and can explain the implementation. The
 - Built a full-stack personal expense tracker with Java 17, Spring Boot, PostgreSQL and a responsive Bootstrap dashboard, connecting 16 REST operations to a browser-based workflow for recording and reviewing purchases.
 - Enforced per-account access with Spring Security, BCrypt and signed JWTs, verifying that a second account cannot read, change, delete or aggregate another user's purchases.
 - Implemented paginated expense history and analytics for built-in and custom categories using shared JPQL filters and database-side aggregation, keeping totals independent of page size.
-- Packaged the application for cloud deployment with a multi-stage Docker build, externalized secrets, Flyway migrations and an Actuator health check, with 18 automated tests covering core behavior.
+- Packaged the application for cloud deployment with a multi-stage Docker build, externalized secrets, Flyway migrations and an Actuator health check, with 29 automated tests covering core behavior.
 
 ## Project tree
 
@@ -534,11 +537,15 @@ expense-tracker/
 │                       ├── security/
 │                       │   └── JwtServiceTest.java
 │                       ├── service/
-│                       │   └── ExpenseServiceTest.java
+│                       │   ├── ExpenseServiceTest.java
+│                       │   └── ResetMailerTest.java
 │                       └── ExpenseApiTest.java
 ├── .dockerignore
 ├── .gitignore
+├── BREVO.md
 ├── Dockerfile
+├── EMAIL-SETUP.md
+├── Enable-Gmail.cmd
 ├── README.md
 ├── UPGRADE.md
 ├── compose.yaml
