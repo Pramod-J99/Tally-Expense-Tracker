@@ -66,7 +66,9 @@ async function api(path, method = 'GET', body, signal) {
   if (!response.ok) {
     const fields = Object.entries(result?.errors || {}).map(([field, message]) =>
       field.replace(/([A-Z])/g, ' $1').toLowerCase() + ' ' + message);
-    throw new Error(fields.join('. ') || result?.message || 'Request failed. Please try again.');
+    const error = new Error(fields.join('. ') || result?.message || 'Request failed. Please try again.');
+    error.status = response.status;
+    throw error;
   }
   if (!result) throw new Error('Unexpected response. Please reload the page.');
   return result;
@@ -90,10 +92,14 @@ function initAuth() {
     resetStep(false);
     $('resetDialog').showModal();
   };
+  $('resetDialog').oncancel = event => {
+    if ($('requestCode').disabled) event.preventDefault();
+  };
   $('cancelReset').onclick = () => $('resetDialog').close();
   $('resetForm').onsubmit = async event => {
     event.preventDefault();
-    $('requestCode').disabled = true;
+    if ($('requestCode').disabled) return;
+    $('cancelReset').disabled = $('requestCode').disabled = $('resetEmail').disabled = true;
     const email = $('resetEmail').value.trim();
     try {
       if ($('secondStep').hidden) {
@@ -109,7 +115,7 @@ function initAuth() {
         $('authCaption').textContent = 'Password changed. Sign in with your new password.';
       }
     } catch (error) { showError('resetError',error.message); }
-    finally { $('requestCode').disabled = false; }
+    finally { $('cancelReset').disabled = $('requestCode').disabled = $('resetEmail').disabled = false; }
   };
   let registering = false;
   const password = $('password');
@@ -144,19 +150,92 @@ function initAuth() {
   $('togglePassword').onclick = () => reveal(password.type === 'password');
   if (location.search.includes('expired')) showError('authError', 'Your session ended. Please sign in again.');
 
+  function enterDashboard(result) {
+    localStorage.setItem(sessionKey, JSON.stringify(result));
+    location.replace('/dashboard.html');
+  }
+
+  const linking = $('linkGoogle');
+  let pendingCredential;
+  linking.onclose = () => {
+    pendingCredential = undefined;
+    $('linkForm').reset();
+    showError('linkError', '');
+  };
+  linking.oncancel = event => { if ($('linkConfirm').disabled) event.preventDefault(); };
+  $('linkCancel').onclick = () => linking.close();
+  $('linkForm').onsubmit = event => {
+    event.preventDefault();
+    if (pendingCredential) googleLogin(pendingCredential, $('linkPassword').value);
+  };
+
+  async function googleLogin(credential, password) {
+    if ($('authSubmit').disabled || $('resetDialog').open) return;
+    const controls = ['authSubmit','loginTab','registerTab','forgot','linkConfirm','linkCancel'];
+    controls.forEach(id => $(id).disabled = true);
+    $('googleAccess').inert = true;
+    showError(linking.open ? 'linkError' : 'authError', '');
+    try {
+      enterDashboard(await api('auth/google', 'POST', {credential, password}));
+    } catch (error) {
+      if (error.status === 409 && !linking.open) {
+        pendingCredential = credential;
+        $('linkHint').textContent = error.message;
+        linking.showModal();
+      } else if (linking.open) {
+        $('linkPassword').value = '';
+        showError('linkError', 'Link failed. Check your Tally password or cancel and try again.');
+      } else showError('authError', error.message);
+    } finally {
+      controls.forEach(id => $(id).disabled = false);
+      $('googleAccess').inert = false;
+    }
+  }
+
+  async function initGoogle() {
+    const {clientId, nonce} = await api('auth/google');
+    if (!clientId || !nonce) return;
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = () => {
+      const gis = window.google?.accounts?.id;
+      if (!gis) return;
+      gis.initialize({client_id:clientId, nonce, auto_select:false,
+        callback:({credential}) => { if (credential && !linking.open) googleLogin(credential); }});
+      const button = $('googleButton');
+      let previousWidth;
+      const draw = () => {
+        const width = Math.min(400, Math.floor($('authForm').getBoundingClientRect().width));
+        if (!width || width === previousWidth) return;
+        previousWidth = width;
+        button.replaceChildren();
+        gis.renderButton(button, {type:'standard', text:'continue_with', size:'large',
+          shape:'rectangular', theme:'outline', width});
+        $('googleAccess').hidden = false;
+      };
+      draw();
+      new ResizeObserver(draw).observe($('authForm'));
+    };
+    document.head.appendChild(script);
+  }
+  initGoogle().catch(() => { /* Email login works without Google. */ });
+
   $('authForm').onsubmit = async event => {
     event.preventDefault();
     const payload = { email: $('email').value.trim(), password: password.value };
     if (registering) payload.fullName = $('fullName').value.trim();
     showError('authError', '');
-    const buttons = [$('authSubmit'), $('loginTab'), $('registerTab')];
+    if ($('authSubmit').disabled) return;
+    $('authSubmit').setAttribute('aria-busy','true');
+    const buttons = [$('authSubmit'), $('loginTab'), $('registerTab'), $('forgot')];
     buttons.forEach(button => button.disabled = true);
     try {
       const result = await api(registering ? 'auth/register' : 'auth/login', 'POST', payload);
-      localStorage.setItem(sessionKey, JSON.stringify(result));
-      location.replace('/dashboard.html');
+      enterDashboard(result);
     } catch (error) {
       showError('authError', error.message);
+      $('authSubmit').removeAttribute('aria-busy');
       buttons.forEach(button => button.disabled = false);
     }
   };
@@ -262,7 +341,7 @@ function initDashboard() {
   }
 
   function renderTable(result) {
-    $('rows').replaceChildren();
+    const fragment = document.createDocumentFragment();
     for (const item of result.content) {
       const [name, color] = categories[keyOf(item)];
       const row = element('tr');
@@ -285,8 +364,9 @@ function initDashboard() {
         actionButton(item, 'Delete', 'trash', confirmRemoval));
       row.append(title, category, element('td', 'date', displayDate(item.expenseDate)),
         element('td', 'amount', money(item.amount)), actions);
-      $('rows').append(row);
+      fragment.append(row);
     }
+    $('rows').replaceChildren(fragment);
     $('empty').hidden = result.totalElements > 0;
     if (!result.totalElements) {
       const filtered = Boolean(filter.value || start || end || $('search').value);
@@ -294,7 +374,7 @@ function initDashboard() {
       $('empty').querySelector('p').textContent = filtered ?
         'Try a different date range or category.' : 'Add your first expense to see your spending here.';
       $('emptyAction').textContent = filtered ? 'Clear filters' : '+ Add expense';
-      $('emptyAction').onclick = filtered ? () => { filter.value = ''; $('search').value = ''; setPeriod('', '', 'All time'); } : () => openEditor();
+      $('emptyAction').onclick = filtered ? clearFilters : () => openEditor();
     }
     $('pagination').hidden = result.totalElements === 0;
     const first = page * pageSize + 1;
@@ -314,7 +394,22 @@ function initDashboard() {
     return query;
   }
 
-  let summaryCache, pendingRead, accountDirty=true;
+  function clearFilters() {
+    clearTimeout(timer);
+    filter.value = $('search').value = '';
+    setPeriod('', '', 'All time');
+  }
+  $('clearFilters').onclick = clearFilters;
+  function syncFilters() {
+    const labels = [];
+    if (start || end) labels.push($('rangeLabel').textContent);
+    if (filter.value) labels.push(filter.selectedOptions[0].textContent);
+    if ($('search').value.trim()) labels.push('“' + $('search').value.trim() + '”');
+    $('filterText').textContent = labels.join(' · ');
+    $('filtersActive').hidden = !labels.length;
+  }
+
+  let summaryCache, pendingRead, accountDirty=true, retryPage=0;
   async function refresh(targetPage = page, reload = true) {
     // Only cancel superseded display reads. Writes have independent lifetimes.
     pendingRead?.abort();
@@ -325,11 +420,14 @@ function initDashboard() {
       summaryCache=null;
       finance.invalidatePatterns();
     }
+    retryPage = targetPage;
+    syncFilters();
     const version = ++queryVersion;
     const query = filters();
     const cached = summaryCache?.key===query.toString() && performance.now()<summaryCache.until
       ? summaryCache.value : null;
     $('loadError').hidden = true;
+    $('dashboard').classList.add('is-reading');
     $('rows').setAttribute('aria-busy', 'true');
     try {
       const [result, summary, account] = await Promise.all([
@@ -356,13 +454,18 @@ function initDashboard() {
       $('loadError').querySelector('span').textContent = error.message;
       $('count').textContent = 'Unable to refresh spending';
       $('total').textContent = '—';
+      $('highest').textContent = '';
+      $('categoryLabel').textContent = 'Categories';
       $('legend').replaceChildren();
       $('donut').style.background = '#eaf0ed';
       $('categoryCount').textContent = '—';
       $('rows').replaceChildren();
       $('pagination').hidden = $('empty').hidden = true;
     } finally {
-      if (version === queryVersion) $('rows').setAttribute('aria-busy', 'false');
+      if (version === queryVersion) {
+        $('rows').setAttribute('aria-busy', 'false');
+        $('dashboard').classList.remove('is-reading');
+      }
     }
   }
 
@@ -437,6 +540,8 @@ function initDashboard() {
   }
 
   async function mutate(dialog, errorId, method, payload, message) {
+    if (dialog.dataset.saving) return;
+    dialog.dataset.saving = 'true';
     showError(errorId, '');
     const controls = dialog.querySelectorAll('button');
     controls.forEach(button => button.disabled = true);
@@ -447,10 +552,11 @@ function initDashboard() {
       const outside = result && ((filter.value && filter.value !== keyOf(result)) ||
         (start && result.expenseDate < start) || (end && result.expenseDate > end));
       notify(message + (outside ? ' Outside the current filters.' : ''));
-      await refresh(method === 'POST' ? 0 : page);
+      refresh(method === 'POST' ? 0 : page);
     } catch (error) {
       showError(errorId, error.message);
     } finally {
+      delete dialog.dataset.saving;
       controls.forEach(button => button.disabled = false);
       dialog.oncancel = null;
     }
@@ -474,7 +580,7 @@ function initDashboard() {
   });
   $('prev').onclick = () => refresh(page - 1,false);
   $('next').onclick = () => refresh(page + 1,false);
-  $('retry').onclick = () => refresh();
+  $('retry').onclick = () => refresh(retryPage);
   $('add').onclick = () => openEditor();
   filter.onchange = () => refresh(0,false);
   let timer;
@@ -498,10 +604,10 @@ function applyTheme(dark) {
   $('theme').textContent = dark ? '☀' : '☾';
   $('theme').setAttribute('aria-pressed',String(dark));
 }
-applyTheme(localStorage.getItem('tally.theme')==='dark');
+applyTheme(document.documentElement.dataset.bsTheme === 'dark');
 $('theme').onclick = () => {
   applyTheme(document.documentElement.dataset.bsTheme !== 'dark');
-  localStorage.setItem('tally.theme',document.documentElement.dataset.bsTheme);
+  try { localStorage.setItem('tally.theme',document.documentElement.dataset.bsTheme); } catch { /* This tab only. */ }
 };
 
 if ($('dashboard')) {

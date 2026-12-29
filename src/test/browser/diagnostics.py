@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     page.reload(wait_until='domcontentloaded')
     expect(page.locator('h1')).to_have_text('Opening your workspace')
     context.set_offline(False)
-    page.wait_for_selector('#loginForm, input[type=password]', timeout=25000)
+    page.wait_for_selector('#authForm #password', timeout=25000)
     auth = page.request.post(url+'/api/auth/register', data={
         'email':str(uuid.uuid4())+'@example.org','fullName':'Test User','password':str(uuid.uuid4())})
     assert auth.ok

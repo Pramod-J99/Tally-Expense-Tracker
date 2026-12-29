@@ -1,6 +1,8 @@
 # Tally 2 · Personal expense tracker
 
-Live WEBSITE : https://tally-expense-tracker.onrender.com/
+[Open Tally](https://tally-expense-tracker.onrender.com/) | [Start here and deploy](START-HERE.md) | [Enable Continue with Google](GOOGLE-SIGN-IN.md) | [Assistant preview](docs/assistant.png) | [Startup shortcut](Open-Tally.html)
+
+**Sign in** with email and password or configure a Google Web client for Gmail and managed Workspace accounts. Existing accounts must confirm their Tally password once before linking. The Google button stays hidden until the app receives a validly formatted client ID.
 
 **[Ask Tally instructions](ASK-TALLY.md)** · Try voice questions, receipt scanning, spending scenarios and savings goals. Open **Ask Tally > Check setup** to test microphone input, speech recognition and the optional OpenAI connection.
 
@@ -54,7 +56,7 @@ CREATE ROLE tally LOGIN PASSWORD 'tally_local';
 CREATE DATABASE tally OWNER tally;
 ```
 
-Then run `mvn spring-boot:run`. Flyway applies the first schema migration automatically. Hibernate validates the resulting schema. To make a later change, add a new numbered migration and keep applied migrations unchanged.
+Then run `mvn spring-boot:run`. Flyway applies pending schema migrations automatically. Hibernate validates the resulting schema. To make a later change, add a new numbered migration and keep applied migrations unchanged.
 
 ### Runtime configuration
 
@@ -66,6 +68,9 @@ Spring reads OS environment variables and IDE run configuration variables. A sta
 | `DB_USERNAME` | `tally` | Login role with rights to migrate the application schema |
 | `DB_PASSWORD` | `tally_local` | Database password, supplied separately in raw form |
 | `JWT_SECRET` | Fresh random 32-byte key on startup | Supply a high-entropy secret of at least 32 UTF-8 bytes. All replicas need the same value. |
+| `GOOGLE_CLIENT_ID` | Disabled | Public Web client ID for Google Identity Services. Configure the exact site origin in Google Auth Platform. |
+| `BREVO_API_KEY`, `MAIL_FROM` | Disabled | Transactional email API key and verified sender address for recovery. |
+| `TALLY_AI_KEY` | Disabled | Optional server-side OpenAI API key for enhanced assistant features. |
 | `JWT_TTL` | `PT1H` | ISO 8601 duration, e.g. `PT30M` for 30 minutes |
 | `DB_POOL_SIZE` | `5` | Maximum open connections per application instance |
 | `PORT` | `8080` | HTTP listening port. Render injects this value. |
@@ -141,6 +146,8 @@ Base URL for local use is `http://localhost:8080`. Send `Content-Type: applicati
 | Method | Path | Input | Success |
 |---|---|---|---|
 | POST | `/api/auth/register` | Full name, email, password | 201 · token, expiry and account |
+| GET | `/api/auth/google` | None | 200 · client ID and one-use challenge, empty when disabled |
+| POST | `/api/auth/google` | Google credential, optional Tally password for linking | 200 · session, 409 · link confirmation, 401 · rejected |
 | POST | `/api/auth/login` | Email and password | 200 · token, expiry and account |
 | POST | `/api/auth/forgot-password` | `{"email":"maya@example.org"}` | 204 · generic response. [Email configuration](BREVO.md) required. |
 | POST | `/api/auth/reset-password` | Email, six-digit string `code` and new `password` | 204 · all old tokens revoked |
@@ -303,14 +310,18 @@ To use a custom category on an expense or recurring rule, create a label and sen
 
 ## Verification
 
-Run `mvn clean verify` to compile, test and build `target/tally.jar`. The default suite runs without an external database. It uses H2 in PostgreSQL compatibility mode for the integration tests, with the same Flyway migration as the live app. The H2 dependency has test scope only.
+Run `mvn clean verify` to compile, test and build `target/tally.jar`. The default suite runs without an external database. It uses H2 in PostgreSQL compatibility mode for the integration tests, with the same Flyway migrations as the live app. The H2 dependency has test scope only.
 
 | Suite | Tests | Coverage |
 |---|---:|---|
 | `ExpenseServiceTest` | 8 | Mockito repository, real mapper, ownership, CRUD, validation, pages and exact totals |
 | `ResetMailerTest` | 9 | Brevo HTTP contract, recipient isolation, sender configuration, provider errors and SMTP settings |
-| `ExpenseApiTest` | 10 | Budget, income, profiles, recurring charges, OTP, labels, search, Spring MVC, real security chain, login errors, account isolation, persistence, date filters and summary across pages |
+| `QuestionPlannerTest` | 6 | Assistant intent and question planning |
+| `GoogleSignInTest` | 4 | Signed local fixtures, identity validation, replay, same-account linking and disabled setup |
+| `ExpenseApiTest` | 22 | Budget, income, profiles, recurring charges, OTP, labels, search, Spring MVC, real security chain, login errors, account isolation, persistence, date filters and summary across pages |
 | `JwtServiceTest` | 2 | Production secret checks, ephemeral key isolation and subject round trip |
+
+See [browser verification](src/test/browser/README.md) for Chromium, local SMTP, Google UI and receipt tests.
 
 To repeat the suite on PostgreSQL, use a separate disposable test database. The integration tests commit test users and expenses. Run the database creation command once, then rerun the Maven line as needed. These examples use a POSIX shell.
 
@@ -439,7 +450,7 @@ Use these after you have run the project and can explain the implementation. The
 - Built a full-stack personal expense tracker with Java 17, Spring Boot, PostgreSQL and a responsive Bootstrap dashboard, connecting 16 REST operations to a browser-based workflow for recording and reviewing purchases.
 - Enforced per-account access with Spring Security, BCrypt and signed JWTs, verifying that a second account cannot read, change, delete or aggregate another user's purchases.
 - Implemented paginated expense history and analytics for built-in and custom categories using shared JPQL filters and database-side aggregation, keeping totals independent of page size.
-- Packaged the application for cloud deployment with a multi-stage Docker build, externalized secrets, Flyway migrations and an Actuator health check, with 29 automated tests covering core behavior.
+- Packaged the application for cloud deployment with a multi-stage Docker build, externalized secrets, Flyway migrations and an Actuator health check, with 51 automated Java tests covering core behavior.
 
 ## Project tree
 
@@ -511,7 +522,9 @@ expense-tracker/
 │   │       ├── db/
 │   │       │   └── migration/
 │   │       │       ├── V1__create_accounts_and_expenses.sql
-│   │       │       └── V2__personal_finance.sql
+│   │       │       ├── V2__personal_finance.sql
+│   │       │       ├── V3__assistant_reviews.sql
+│   │       │       └── V4__google_identity.sql
 │   │       ├── static/
 │   │       │   ├── assets/
 │   │       │   │   ├── DM-Sans-LICENSE.txt

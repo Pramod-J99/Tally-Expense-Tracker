@@ -30,7 +30,7 @@ function initFinance(refresh, notify) {
   const monthName = month => new Date(month+'-01T12:00:00').toLocaleString('en-IN',{month:'long',year:'numeric'});
   const assistant = initAssistant(refresh,notify);
   const controls = document.querySelectorAll('#tabs button');
-  let pendingTab;
+  let pendingTab, loadedAt = -Infinity;
   controls.forEach(button => button.onclick = () => {
     if (!account) {
       // Keep the latest choice while the initial account request is in flight.
@@ -39,11 +39,16 @@ function initFinance(refresh, notify) {
       notify('Loading your account…');
       return;
     }
+    if (button.getAttribute('aria-pressed') === 'true') {
+      window.scrollTo({top:0,behavior:'instant'});
+      return;
+    }
     selectTab(button);
-    if (button.dataset.screen !== 'assistant') refresh();
+    if (button.dataset.screen !== 'assistant' && performance.now() - loadedAt >= 15000) refresh();
   });
 
   function selectTab(button) {
+    window.scrollTo({top:0,behavior:'instant'});
     controls.forEach(item => {
       $(item.dataset.screen).hidden = item!==button;
       item.setAttribute('aria-pressed',String(item===button));
@@ -53,6 +58,10 @@ function initFinance(refresh, notify) {
 
   function update(data) {
     account = data;
+    loadedAt = performance.now();
+    if ($('profile').disabled) {
+      for (const id of ['profile','add','pdf','xlsx']) $(id).disabled = false;
+    }
     totals = indexSpending(data.daily);
     const {currency,name,photo,labels} = data;
     formatMoney = new Intl.NumberFormat(currency==='INR'?'en-IN':'en-US',{style:'currency',currency});
@@ -142,14 +151,23 @@ function initFinance(refresh, notify) {
     showError('manageError','');
     $('manageForm').onsubmit = async event => {
       event.preventDefault();
-      $('manageSave').disabled = true;
+      if ($('manageSave').disabled) return;
+      const dialog = $('manage');
+      dialog.oncancel = event => event.preventDefault();
+      const buttons = dialog.querySelectorAll('button');
+      buttons.forEach(button => button.disabled = true);
       try {
         const after = await save();
-        $('manage').close();
-        await refresh();
-        if (after) after();
+        if (after) {
+          await refresh();
+          after();
+        } else refresh();
+        dialog.close();
       } catch(error) { showError('manageError',error.message); }
-      finally { $('manageSave').disabled = false; }
+      finally {
+        buttons.forEach(button => button.disabled = false);
+        dialog.oncancel = null;
+      }
     };
     $('manage').showModal();
   }

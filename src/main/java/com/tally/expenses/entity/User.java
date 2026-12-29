@@ -33,6 +33,17 @@ public class User implements UserDetails {
     @Column(nullable = false, length = 100)
     private String password;
 
+    @JsonIgnore
+    @Column(length = 255)
+    private String googleSubject;
+
+    public void linkGoogle(String subject) {
+        if (googleSubject != null || subject == null || subject.isBlank()) {
+            throw new IllegalStateException("Invalid account link");
+        }
+        googleSubject = subject;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role = Role.USER;

@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in · Tally</title>
+  <script src="/assets/theme.js"></script>
   <link rel="icon" href="/assets/mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="/assets/dm-sans.woff2" crossorigin>
   <link rel="stylesheet" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/assets/interface.css">
 </head>
 <body class="auth-page">
   <main class="auth-layout">
@@ -21,6 +23,23 @@
           <button type="button" id="loginTab" aria-pressed="true">Sign in</button>
           <button type="button" id="registerTab" aria-pressed="false">Create account</button>
         </div>
+        <div id="googleAccess" hidden>
+          <div id="googleButton"></div>
+          <div class="email-divider">or use email</div>
+        </div>
+        <dialog id="linkGoogle" aria-labelledby="linkTitle">
+          <h2 id="linkTitle">Link your Google account</h2>
+          <p id="linkHint"></p>
+          <form id="linkForm" method="dialog">
+            <label for="linkPassword">Current Tally password</label>
+            <input type="password" id="linkPassword" class="form-control" autocomplete="current-password" required maxlength="72">
+            <div class="message" role="alert" id="linkError" hidden></div>
+            <div class="dialog-actions">
+              <button type="button" id="linkCancel" class="btn outline">Cancel</button>
+              <button id="linkConfirm" class="btn action">Link and sign in</button>
+            </div>
+          </form>
+        </dialog>
         <noscript>Please enable JavaScript to use Tally.</noscript>
         <form id="authForm" method="post">
           <div id="nameField" class="field" hidden>

@@ -18,3 +18,5 @@ target/
 *.jar
 *.zip
 application-secrets.properties
+
+!.env.example

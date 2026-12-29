@@ -8,6 +8,7 @@ import com.tally.expenses.security.JwtService;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -51,10 +52,16 @@ public class SecurityConfig {
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives(
-                        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-                        + "img-src 'self' data:; object-src 'none'; base-uri 'none'; "
-                        + "frame-ancestors 'none'; form-action 'self'")))
+                .headers(h -> h.addHeaderWriter((req, res) -> {
+                    boolean login = req.getServletPath().equals("/") || req.getServletPath().equals("/index.html");
+                    String google = " https://accounts.google.com/gsi/";
+                    String policy = "default-src 'self'; script-src 'self'" + (login ? google + "client" : "")
+                            + "; style-src 'self' 'unsafe-inline'" + (login ? google + "style" : "")
+                            + "; img-src 'self' data:; object-src 'none'; base-uri 'none'; "
+                            + "frame-ancestors 'none'; form-action 'self';"
+                            + (login ? " frame-src 'self'" + google + "; connect-src 'self'" + google + ";" : "");
+                    new ContentSecurityPolicyHeaderWriter(policy).writeHeaders(req, res);
+                }))
                 .authorizeHttpRequests(a -> a
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()

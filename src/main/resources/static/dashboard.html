@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard · Tally</title>
+  <script src="/assets/theme.js"></script>
   <link rel="icon" href="/assets/mark.svg">
   <link rel="preload" as="font" type="font/woff2" href="/assets/dm-sans.woff2" crossorigin>
   <link rel="stylesheet" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css">
@@ -17,6 +18,7 @@
   <script src="/assets/finance.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/assets/checks.js" defer></script>
+  <link rel="stylesheet" href="/assets/interface.css">
 </head>
 <body class="dashboard-page">
   <noscript>Please enable JavaScript to use Tally.</noscript>
@@ -25,13 +27,13 @@
       <div class="wrap d-flex align-items-center justify-content-between">
         <div class="brand"><img src="/assets/mark.svg" alt="" width="39" height="39">Tally</div>
         <nav id="tabs" aria-label="Main">
-          <button data-screen="overview" aria-pressed="true">Overview</button>
-          <button data-screen="plan">Monthly plan</button>
-          <button data-screen="trends">Trends</button>
-          <button data-screen="assistant" aria-pressed="false"><svg class="icon" aria-hidden="true"><symbol id="spark" viewBox="0 0 24 24"><path d="m10 4 2.6 7L20 14l-7.4 2.7L10 23l-2.6-6.3L1 14l6.4-3zM19 1v7m-3.5-3.5h7"/></symbol><use href="#spark"/></svg> Ask Tally</button>
+          <button data-screen="overview" aria-pressed="true" aria-controls="overview"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span>Overview</span></button>
+          <button data-screen="plan" aria-controls="plan"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16M9 15l2 2 4-4"/></svg><span>Monthly plan</span></button>
+          <button data-screen="trends" aria-controls="trends"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 20h18M5 16V9m7 7V4m7 12v-5"/></svg><span>Trends</span></button>
+          <button data-screen="assistant" aria-controls="assistant" aria-pressed="false"><svg class="icon" aria-hidden="true"><symbol id="spark" viewBox="0 0 24 24"><path d="m10 4 2.6 7L20 14l-7.4 2.7L10 23l-2.6-6.3L1 14l6.4-3zM19 1v7m-3.5-3.5h7"/></symbol><use href="#spark"/></svg><span>Ask Tally</span></button>
         </nav>
         <div class="account d-flex align-items-center">
-          <button type="button" id="theme" class="icon-btn theme" aria-label="Toggle dark mode" title="Toggle dark mode">☾</button><button id="profile" aria-label="Account settings" title="Account settings"><span class="avatar" id="avatar" aria-hidden="true"></span>
+          <button type="button" id="theme" class="icon-btn theme" aria-label="Toggle dark mode" title="Toggle dark mode">☾</button><button id="profile" disabled aria-label="Account settings" title="Account settings"><span class="avatar" id="avatar" aria-hidden="true"></span>
           <span id="userName"></span></button>
           <button id="logout" type="button" class="quiet"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#logout"></use></svg> Log out</button>
         </div>
@@ -39,7 +41,10 @@
     </header>
     <main class="wrap">
       <div id="budgetWarning" role="status" hidden></div>
-      <div id="overview">
+      <div id="loadError" class="message" role="alert" hidden>
+        <span></span> <button class="link-button" id="retry">Retry</button>
+      </div>
+      <div id="overview" class="workspace-view">
       <div class="page-head">
         <h1>Dashboard</h1>
         <details class="period" id="dateMenu">
@@ -60,10 +65,11 @@
             </form>
           </div>
         </details>
-        <button class="btn action" id="add" type="button"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg> Add expense</button>
+        <button class="btn action" id="add" disabled type="button"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg> Add expense</button>
       </div>
-      <div id="loadError" class="message" role="alert" hidden>
-        <span></span> <button class="link-button" id="retry">Retry</button>
+      <div id="filtersActive" hidden>
+        <span id="filterText"></span>
+        <button id="clearFilters" type="button" class="link-button">Clear filters</button>
       </div>
       <section id="summary" class="summary-grid" aria-label="Spending overview">
         <div class="total-card panel">
@@ -84,7 +90,8 @@
       <section class="ledger panel" aria-labelledby="expensesHeading">
         <div class="ledger-head">
           <h2 id="expensesHeading">Expenses</h2>
-          <input type="search" class="form-control" id="search" placeholder="Search expenses" aria-label="Search expenses by name" maxlength="120">
+          <div class="input-icon search-box"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 5 5"/></svg>
+          <input type="search" class="form-control" id="search" placeholder="Search expenses" aria-label="Search expenses by name" maxlength="120"></div>
           <div class="select-icon">
             <svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#filter"></use></svg>
             <select class="form-select" aria-label="Filter by category" id="categoryFilter">
@@ -92,8 +99,8 @@
             </select>
           </div>
           <div class="exports">
-            <button id="pdf" title="Download all matching expenses as PDF">↓ PDF</button>
-            <button id="xlsx" title="Download all matching expenses as Excel">↓ Excel</button>
+            <button id="pdf" disabled title="Download all matching expenses as PDF">↓ PDF</button>
+            <button id="xlsx" disabled title="Download all matching expenses as Excel">↓ Excel</button>
           </div>
         </div>
         <table class="table mb-0" aria-label="Expenses, newest first">
@@ -116,7 +123,7 @@
         </div>
       </section>
       </div>
-      <section id="plan" hidden>
+      <section id="plan" class="workspace-view" hidden>
         <div class="page-head"><h1>Monthly plan</h1>
           <input type="month" class="form-control month" aria-label="Plan month" id="month" required min="1900-01" max="9999-12">
         </div>
@@ -127,7 +134,7 @@
         </div>
         <div class="panel section-card">
           <div class="split"><h2>Spending limit</h2><button id="setBudget" class="link-button">Set budget</button></div>
-          <progress id="meter" max="100" value="0"></progress>
+          <progress id="meter" aria-label="Monthly spending limit used" max="100" value="0"></progress>
           <p id="budgetStatus" role="status"></p>
         </div>
         <div class="twocol">
@@ -143,7 +150,7 @@
           </section>
         </div>
       </section>
-      <section id="trends" hidden>
+      <section id="trends" class="workspace-view" hidden>
         <div class="page-head"><h1>Spending trends</h1>
           <select class="form-select" id="interval" aria-label="Time interval">
             <option value="daily">Daily</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>
@@ -157,7 +164,7 @@
           <p id="chartReadout" role="status"></p>
         </div>
       </section>
-      <section id="assistant" hidden aria-labelledby="askHeading">
+      <section id="assistant" class="workspace-view" hidden aria-labelledby="askHeading">
         <div class="page-head">
           <h1 id="askHeading">Ask Tally</h1>
           <input type="month" id="askMonth" class="form-control month" aria-label="Month to analyze" required min="1900-01" max="9999-12">
@@ -183,7 +190,7 @@
                   Talk to Tally
                 </button>
               </div>
-              <div class="chat-info"><span>Last 10 exchanges in this tab. Reloading clears them.</span>
+              <div class="chat-info"><span>Last 10 exchanges. Cleared on reload.</span>
                 <button type="button" class="link-button" id="checkOpen">Check setup</button>
                 <button type="button" class="link-button" id="clearChat">Clear chat</button>
               </div>
