@@ -8,8 +8,19 @@ function categoryFields(key) {
   return key.startsWith(':') ? {category:'OTHER',customCategory:key.slice(1)} : {category:key};
 }
 
+// One pass over daily totals. Redrawing a chart then needs at most 31 lookups.
+function indexSpending(rows) {
+  const totals=new Map();
+  for (const {date,amount} of rows) {
+    const cents=Math.round(amount*100);
+    for (const key of [date,date.slice(0,7),date.slice(0,4)])
+      totals.set(key,(totals.get(key)||0)+cents);
+  }
+  return totals;
+}
+
 function initFinance(refresh, notify) {
-  let account;
+  let account, totals;
   const today = dateValue(new Date());
   const current = today.slice(0,7);
   $('month').value = $('chartMonth').value = current;
@@ -17,6 +28,7 @@ function initFinance(refresh, notify) {
   const sum = rows => rows.reduce((total,row) => total + cents(row.amount),0);
   const show = n => money(n/100);
   const monthName = month => new Date(month+'-01T12:00:00').toLocaleString('en-IN',{month:'long',year:'numeric'});
+  const assistant = initAssistant(refresh,notify);
   const controls = document.querySelectorAll('#tabs button');
   controls.forEach(button => button.onclick = () => {
     if (!account) return;
@@ -24,11 +36,13 @@ function initFinance(refresh, notify) {
       $(item.dataset.screen).hidden = item!==button;
       item.setAttribute('aria-pressed',String(item===button));
     });
-    refresh();
+    if (button.dataset.screen === "assistant") assistant.open();
+    else refresh();
   });
 
   function update(data) {
     account = data;
+    totals = indexSpending(data.daily);
     const {currency,name,photo,labels} = data;
     formatMoney = new Intl.NumberFormat(currency==='INR'?'en-IN':'en-US',{style:'currency',currency});
     $('currency').textContent = currency;
@@ -51,7 +65,7 @@ function initFinance(refresh, notify) {
   }
 
   function balances(month) {
-    const spent = sum(account.daily.filter(d=>d.date.startsWith(month)));
+    const spent = totals.get(month)||0;
     const limit = cents(account.budgets.find(b=>b.month===month)?.amount || 0);
     return {spent,limit};
   }
@@ -206,7 +220,7 @@ function initFinance(refresh, notify) {
       const key = days ? month+'-'+pad(i+1) : months ? year+'-'+pad(i+1) : String(year-4+i);
       const label = days ? String(i+1) : months ? monthName(key).slice(0,3) : key;
       const name = days ? displayDate(key) : months ? monthName(key) : key;
-      return {label,name,total:sum(account.daily.filter(d=>d.date.startsWith(key)))};
+      return {label,name,total:totals.get(key)||0};
     });
     const peak = series.reduce((a,b)=>a.total>=b.total?a:b);
     $('chartHeading').textContent = days ? monthName(month) : months ? 'Monthly spending · '+year : 'Yearly spending · '+(year-4)+'–'+year;
@@ -231,7 +245,7 @@ function initFinance(refresh, notify) {
     if (peak.total) $('chart').children[series.indexOf(peak)].click();
   }
   $('chartMonth').onchange = $('interval').onchange = drawChart;
-  return {update,ready:()=>Boolean(account)};
+  return {update,ready:()=>Boolean(account),invalidatePatterns:assistant.invalidatePatterns};
 }
 
 const libraries = new Map();

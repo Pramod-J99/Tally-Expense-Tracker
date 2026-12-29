@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Open Tally</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100dvh;background:#f3f6ee;color:#173930;font:16px/1.55 system-ui}
+main{padding:clamp(25px,6vw,48px);width:min(92vw,475px);background:white;border:1px solid #e3e9dc;border-radius:24px;box-shadow:0 24px 55px #293e3210}
+b{display:flex;align-items:center;gap:12px;font-size:1.35rem;letter-spacing:-.04em}
+svg{width:38px;height:38px}
+h1{font-size:clamp(1.7rem,7vw,2rem);line-height:1.15;letter-spacing:-.045em;margin:2rem 0 .75rem}
+p{color:#48635b;margin:.75rem 0 1.35rem}
+progress{width:100%;accent-color:#217959;display:block;height:10px;margin-bottom:1.5rem}
+button,a{font:600 .95rem system-ui;color:#145743}
+button{border:0;background:#145743;color:white;padding:.8rem 1rem;border-radius:.75rem;cursor:pointer;margin-right:18px}
+[hidden]{display:none}
+small{display:block;color:#516a60;border-top:1px solid #e4eae4;margin-top:2rem;padding-top:1rem}
+</style>
+<main>
+<b><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#155441"/><path d="M10 14h20M20 14v14M14 22h12" fill="none" stroke="#dafa93" stroke-width="4" stroke-linecap="round"/></svg>Tally</b>
+<h1>Opening your dashboard</h1>
+<p role="status">Checking the server...</p>
+<progress aria-label="Connecting"></progress>
+<button hidden>Try again</button>
+<a href="https://tally-expense-tracker.onrender.com/">Open Tally directly</a>
+<small>You'll sign in only at tally-expense-tracker.onrender.com.</small>
+</main>
+<script>
+const button = document.querySelector('button'), bar = document.querySelector('progress');
+const statusLine = document.querySelector('p');
+const base = document.querySelector('a').href;
+button.onclick = start;
+function available() {
+  return new Promise(resolve => {
+    const image = new Image();
+    const done = ok => {
+      image.onload = image.onerror = null;
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    const timer = setTimeout(() => { done(false); image.removeAttribute('src'); }, 12000);
+    image.onload = () => done(image.naturalWidth > 0);
+    image.onerror = () => done(false);
+    image.src = base + 'assets/mark.svg?wake=' + Date.now();
+  });
+}
+async function start() {
+  button.hidden = true;
+  bar.hidden = false;
+  const time = Date.now();
+  for (let delay=2000; Date.now()-time<180000; delay=Math.min(delay*1.5,12000)) {
+    statusLine.textContent = !navigator.onLine ? 'Reconnect to the internet. We will retry automatically.'
+      : 'The free server may need a few minutes to wake up. This page will open Tally automatically.';
+    if (await available()) { location.replace(base); return; }
+    await new Promise(resolve => setTimeout(resolve,delay));
+  }
+  statusLine.textContent='Tally is still unavailable. Check your internet connection or try again later.';
+  button.hidden=false;
+  bar.hidden=true;
+}
+start();
+</script>
+</html>

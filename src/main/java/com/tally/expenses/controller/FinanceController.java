@@ -74,6 +74,26 @@ public class FinanceController {
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void budget(@AuthenticationPrincipal User user,@Valid @RequestBody Budget b) {
         lockAccount(user);
+        storeBudget(user,b);
+    }
+
+    public record ReviewedBudget(@NotNull @Valid Budget budget,
+                                 @NotNull @PositiveOrZero @Digits(integer=10,fraction=2) BigDecimal previous) {}
+
+    @PutMapping("/reviewed-budget")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void applyReviewedBudget(@AuthenticationPrincipal User user, @Valid @RequestBody ReviewedBudget review) {
+        lockAccount(user);
+        Budget b = review.budget();
+        BigDecimal previous = db.queryForObject(
+                "select coalesce(max(amount),0) from budgets where user_id=? and period=?",
+                BigDecimal.class, user.getId(), b.month());
+        if (b.amount().signum()<=0 || previous.compareTo(review.previous())!=0)
+            throw new InvalidRequestException("Review the latest budget and create a fresh plan.");
+        storeBudget(user,b);
+    }
+
+    private void storeBudget(User user, Budget b) {
         db.update("delete from budgets where user_id=? and period=?",user.getId(),b.month());
         if (b.amount().signum()>0)
             db.update("insert into budgets values(?,?,?)",user.getId(),b.month(),b.amount());
@@ -108,7 +128,7 @@ public class FinanceController {
                 values(?,?,?,?,?,?,?)
                 """,user.getId(),e.title().strip(),e.amount(),e.date(),
                 e.category()==null?null:e.category().name(),e.customCategory(),e.date().getDayOfMonth());
-        if (e.category()!=null) recurring.postDue();
+        if (e.category()!=null) recurring.postForUser(user.getId());
     }
 
     @DeleteMapping("/entries/{id}")

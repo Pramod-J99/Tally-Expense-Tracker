@@ -1,0 +1,206 @@
+package com.tally.expenses.assistant;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.*;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.Semaphore;
+import java.util.regex.Pattern;
+
+/** The planner selects read tools or returns short educational text. It has no database, credentials for Tally or write tools. */
+@Component
+public class QuestionPlanner {
+    public enum Tool {
+        SUMMARY("Show income, spending and net savings"),
+        BREAKDOWN("Show spending by category, including food and transport"),
+        COMPARE("Compare spending with the previous month and explain changes"),
+        LARGEST("Find the largest individual expenses"),
+        DUPLICATES("Check for purchases recorded twice"),
+        PLAN("Plan a budget, savings goal or affordable purchases"),
+        HELP("Unsupported, unrelated or unsafe requests");
+
+        final String purpose;
+        Tool(String purpose) { this.purpose = purpose; }
+    }
+    private static final List<String> CATEGORIES = Arrays.stream(com.tally.expenses.enums.ExpenseCategory.values())
+            .map(c->c.name().charAt(0)+c.name().substring(1).toLowerCase(Locale.ROOT)).toList();
+    public record Cut(String category, int percent) {}
+    public record Route(List<Tool> tools, String mode, String guidance, Cut cut) {
+        Route(List<Tool> tools, String mode, String guidance) { this(tools,mode,guidance,null); }
+        Route(List<Tool> tools,String mode) { this(tools,mode,null); }
+    }
+
+    private final ObjectMapper json;
+    private final String key;
+    private final URI endpoint;
+    private final HttpClient client;
+    private final Semaphore slots = new Semaphore(2);
+    private final Map<Long,Integer> byUser = new HashMap<>();
+    private long window;
+    private int total;
+
+    @Autowired
+    public QuestionPlanner(ObjectMapper json, @Value("${TALLY_AI_KEY:}") String key) {
+        this(json, key, URI.create("https://api.openai.com/v1/chat/completions"));
+    }
+
+    QuestionPlanner(ObjectMapper json, String key, URI endpoint) {
+        this.json = json;
+        this.key = key.strip();
+        this.endpoint = endpoint;
+        client = enabled() ? HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3))
+                .followRedirects(HttpClient.Redirect.NEVER).build() : null;
+    }
+
+    boolean enabled() { return !key.isEmpty(); }
+
+    // Bound provider costs and never queue requests behind a slow model.
+    private synchronized boolean allow(long user) {
+        long now = System.currentTimeMillis();
+        if (now >= window + 60000 || now < window) {
+            window = now;
+            total = 0;
+            byUser.clear();
+        }
+        if (total >= 20 || byUser.getOrDefault(user,0) >= 4) return false;
+        total++;
+        byUser.merge(user, 1, Integer::sum);
+        return true;
+    }
+
+    public Route choose(long user, String question, boolean optIn) {
+        if (matches(question.toLowerCase(Locale.ROOT),"otp|password|passcode|token|secret|pin|api key|verification code")
+                || question.strip().matches("[0-9]{4,8}") || question.contains("sk-")
+                || question.matches("(?is).*\\b(?:key|bearer|code|pin|otp)\\b.{0,20}\\d.*")
+                || question.contains("@") || question.matches("(?s).*\\d{12,}.*"))
+            return new Route(List.of(Tool.HELP), "local");
+        if (optIn && enabled() && slots.tryAcquire()) {
+            try {
+                if (allow(user)) return call(question,false);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (IOException | IllegalArgumentException e) {
+                // Do not log questions, API keys or provider response bodies.
+            } finally {
+                slots.release();
+            }
+        }
+        return new Route(local(question), optIn ? "fallback" : "local");
+    }
+
+    // Fixed diagnostic shares the same quotas as paid chat. Never accept a prompt here.
+    String check(long user) {
+        if (!enabled()) return "disabled";
+        if (!slots.tryAcquire()) return "busy";
+        try {
+            if (!allow(user)) return "busy";
+            var route = call("Show my monthly summary.",true);
+            return route.tools().equals(List.of(Tool.SUMMARY)) ? "ready" : "unexpected";
+        } catch (ProviderError e) {
+            return switch (e.status) {
+                case 401, 403 -> "denied";
+                case 429 -> "limited";
+                default -> "unavailable";
+            };
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "unavailable";
+        } catch (IOException | IllegalArgumentException e) {
+            return "unavailable";
+        } finally {
+            slots.release();
+        }
+    }
+
+    private static final class ProviderError extends IOException {
+        final int status;
+        ProviderError(int status) { this.status = status; }
+    }
+
+    private Route call(String question, boolean diagnostic) throws IOException, InterruptedException {
+        var tools = new ArrayList<Object>();
+        tools.addAll(Arrays.stream(Tool.values()).map(t -> Map.of("type", "function",
+                "function", Map.of("name", t.name(), "description", t.purpose, "strict", true,
+                        "parameters", Map.of("type","object","properties",Map.of(),"required",List.of(),
+                                "additionalProperties",false)))).toList());
+        tools.add(Map.of("type","function","function",Map.of("name","SIMULATE_CUT","strict",true,
+                "description","Use alone for a hypothetical reduction of one category by an explicit percentage or fraction. Never guess missing inputs.",
+                "parameters",Map.of("type","object","properties",Map.of(
+                    "category",Map.of("type","string","enum",CATEGORIES),
+                    "percent",Map.of("type","integer","minimum",1,"maximum",100)),
+                    "required",List.of("category","percent"),"additionalProperties",false))));
+        var payload = Map.of("model","gpt-4.1-mini", "store",false, "max_completion_tokens",180,
+                "messages",List.of(Map.of("role","system","content",
+                        "Choose one to three distinct read tools for the selected calendar month. " +
+                        "For general budgeting education or an app question you may reply in plain text in the language of the question. " +
+                        "Use at most three short sentences. Tally has Overview for purchases, Monthly plan for income, bills and limits, " +
+                        "Trends for charts and Ask Tally for goals and forecasts. For account-specific amounts use tools only. " +
+                        "Never invent records, claim actions, ask for secrets, recommend investments or include URLs. " +
+                        "Use HELP for unrelated tasks and data changes."),
+                        Map.of("role","user","content",question)),
+                "tools",tools,"tool_choice", diagnostic
+                        ? Map.of("type","function","function",Map.of("name","SUMMARY")) : "auto");
+        var request = HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(8))
+                .header("Authorization","Bearer " + key).header("Content-Type","application/json")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(json.writeValueAsBytes(payload))).build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofByteArray());
+        if (response.statusCode()!=200) throw new ProviderError(response.statusCode());
+        JsonNode message = json.readTree(response.body()).path("choices").path(0).path("message");
+        JsonNode calls = message.path("tool_calls");
+        if (calls.isMissingNode() && message.path("content").isTextual()) {
+            String guidance = message.get("content").asText().strip();
+            if (guidance.isEmpty() || guidance.length()>800 || guidance.contains("://") || guidance.contains("@"))
+                throw new IOException();
+            return new Route(List.of(Tool.HELP),"cloud",guidance);
+        }
+        if (diagnostic && calls.size()!=1) throw new IOException();
+        if (!calls.isArray() || calls.isEmpty() || calls.size()>3) throw new IOException();
+        var selected = new LinkedHashSet<Tool>();
+        for (var c : calls) {
+            JsonNode fn = c.path("function");
+            JsonNode args = json.readTree(fn.path("arguments").asText(""));
+            if ("SIMULATE_CUT".equals(fn.path("name").asText())) {
+                String label=args.path("category").asText();
+                JsonNode reduction=args.path("percent");
+                if (calls.size()!=1 || !args.isObject() || args.size()!=2 || !CATEGORIES.contains(label)
+                        || !reduction.isInt() || reduction.asInt()<1 || reduction.asInt()>100)
+                    throw new IOException();
+                return new Route(List.of(Tool.BREAKDOWN),"cloud",null,new Cut(label,reduction.asInt()));
+            }
+            if (!args.isObject() || !args.isEmpty()) throw new IOException();
+            selected.add(Tool.valueOf(fn.path("name").asText()));
+        }
+        return new Route(List.copyOf(selected),"cloud");
+    }
+
+    private static boolean matches(String q, String pattern) {
+        return Pattern.compile("\\b(?:" + pattern + ")\\b").matcher(q).find();
+    }
+
+    private static List<Tool> local(String question) {
+        String q = question.toLowerCase(Locale.ROOT);
+        var steps = new LinkedHashSet<Tool>();
+        if (matches(q,"delete|transfer|remove|password|invest|transactions? today|yesterday|weeks?|years?"))
+            return List.of(Tool.HELP);
+        if (matches(q,"duplicates?|duplicated|twice|double charged|double entries"))
+            return List.of(Tool.DUPLICATES);
+        if (matches(q,"compare|comparison|change[ds]?|difference|increas\\w*|decreas\\w*|higher|lower|more|less|versus|vs|trend|why"))
+            steps.add(Tool.COMPARE);
+        if (matches(q,"budget\\w*|plan\\w*|limit|left|remaining|save|goal|afford|cut|reduce|available|daily"))
+            steps.add(Tool.PLAN);
+        if (matches(q,"categor\\w*|breakdown|where|food|transport|shopping|utilities|entertainment|healthcare|other"))
+            steps.add(Tool.BREAKDOWN);
+        if (matches(q,"largest|biggest|expensive|highest|top|purchases?") && !steps.contains(Tool.BREAKDOWN))
+            steps.add(Tool.LARGEST);
+        if (matches(q,"income|earned|salary|summary|overview|balance|savings|saved|report|net") ||
+                (steps.isEmpty() && matches(q,"spend\\w*|spent|expenses?|outflow|total|costs?"))) steps.add(Tool.SUMMARY);
+        return steps.isEmpty() ? List.of(Tool.HELP) : steps.stream().limit(3).toList();
+    }
+}

@@ -2,6 +2,8 @@
 
 Live WEBSITE : https://tally-expense-tracker.onrender.com/
 
+**[Ask Tally instructions](ASK-TALLY.md)** · Try voice questions, receipt scanning, spending scenarios and savings goals. Open **Ask Tally > Check setup** to test microphone input, speech recognition and the optional OpenAI connection.
+
 **Already using Tally?** Follow the [Windows upgrade and feature guide](UPGRADE.md) before starting the new version. It includes backup steps, INR settings and email password recovery.
 
 [Monthly plan](docs/monthly-plan.png) · [Dark mode](docs/dark.png)

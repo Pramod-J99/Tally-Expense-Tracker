@@ -59,7 +59,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/dashboard.html",
-                                "/style.css", "/app.js", "/assets/**", "/webjars/bootstrap/**",
+                                "/style.css", "/app.js", "/startup.js", "/assets/**", "/webjars/bootstrap/**",
                                 "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**",
                                 "/v3/api-docs.yaml", "/actuator/health").permitAll()
                         .requestMatchers("/api/finance/**", "/api/expenses", "/api/expenses/**").hasRole("USER")

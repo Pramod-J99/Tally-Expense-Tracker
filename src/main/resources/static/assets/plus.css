@@ -1,0 +1,36 @@
+#checkup {display:grid;grid-template-columns:1fr auto;align-items:center;padding:18px 23px;margin-bottom:20px;gap:14px}
+.pulse-title,.pulse-tools {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.pulse-title span,.pulse-stat small,#pulseDetail,.draft-info {color:var(--muted);font-size:.84rem}
+.pulse-tools button {border:1px solid var(--line);padding:7px 12px;border-radius:10px;color:var(--green);font-size:.87rem}
+.pulse-tools button:hover,.pulse-tools [aria-expanded=true] {background:var(--tint)}
+#pulseGrid,#pulseDetail,#pulseAlert {grid-column:1/-1}
+#pulseGrid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.pulse-stat {border-left:1px solid var(--line);padding:0 12px;overflow-wrap:anywhere}
+.pulse-stat:first-child {border:none;padding-left:0}
+.pulse-stat b {display:block;font-size:1.22rem;letter-spacing:-.035em}
+#pulseAlert {color:var(--green);background:var(--tint);border-radius:10px;padding:9px 13px;font-weight:620}
+#pulseDetail {border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+#pulseDetail p+p {margin-top:7px}
+#scanDialog p,#targetDialog p,#scanStatus {font-size:.92rem;color:var(--muted);margin-top:12px}
+#targetDialog label {margin-top:12px}
+#targetDialog .dialog-actions {flex-wrap:wrap}
+#targetRemove {margin-right:auto}
+#receiptFile {display:block;margin-top:19px;max-width:100%}
+#receiptFile::file-selector-button {border:none;border-radius:9px;padding:10px 16px;background:#17684e;color:white;cursor:pointer}
+#voiceLang {max-width:49%;background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px;font-size:.86rem}
+#voiceInterrupt {margin-top:12px}
+.draft-actions {display:flex;gap:12px;align-items:center;margin-top:12px}
+#assistant .draft-actions button {margin:0}
+@media(max-width:850px) {
+  #checkup {grid-template-columns:1fr;padding:16px}
+  #pulseGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pulse-stat:nth-child(odd) {padding-left:0;border:none}
+  .pulse-tools {gap:6px}
+  .pulse-tools button {font-size:.8rem;padding:7px 8px}
+}
+@media(max-width:480px) {
+  #checkup {gap:10px}
+  .pulse-stat b {font-size:1.02rem}
+  .pulse-stat {padding:0 7px}
+  .pulse-stat small {font-size:.77rem}
+}

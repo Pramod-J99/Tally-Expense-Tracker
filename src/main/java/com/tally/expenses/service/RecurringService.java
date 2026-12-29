@@ -23,11 +23,21 @@ public class RecurringService {
     @Scheduled(fixedDelay = 60000)
     @Transactional
     public void postDue() {
+        postFor(null);
+    }
+
+    @Transactional
+    public void postForUser(long owner) {
+        postFor(owner);
+    }
+
+    private void postFor(Long owner) {
         LocalDate today = today();
-        var due = db.queryForList("""
-                select * from entries where category is not null and due<=?
-                order by id for update
-                """, today);
+        String select = "select id, user_id, title, amount, category, custom_category, anchor_day, due " +
+                "from entries where category is not null and due<=?";
+        String lock = " order by id for update";
+        var due = owner==null ? db.queryForList(select+lock,today) :
+                db.queryForList(select+" and user_id=?"+lock,today,owner);
         for (var entry : due) {
             LocalDate date = ((java.sql.Date) entry.get("due")).toLocalDate();
             int anchor = (int) entry.get("anchor_day");

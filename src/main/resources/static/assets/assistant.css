@@ -1,0 +1,124 @@
+#tabs button[data-screen="assistant"] { white-space:nowrap; }
+#tabs .icon { width:16px; height:16px; margin-right:2px; vertical-align:-2px; }
+#assistant { --tint:color-mix(in srgb,var(--green) 8%,transparent); }
+.ask-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(300px,32%); gap:22px; align-items:start; }
+.ask-primary, .ask-grid aside { display:grid; gap:18px; min-width:0; grid-template-columns:100%; }
+.ask-grid .panel, .ask-snapshot { padding:25px; overflow-wrap:anywhere; }
+.ask-box h2 { display:flex; align-items:center; gap:10px; }
+.ask-box .icon { color:var(--green); }
+.ask-entry { display:flex; padding:6px; gap:5px; align-items:center; border-radius:14px; border:1px solid var(--line); margin:19px 0 14px; background:var(--canvas); }
+.ask-entry:focus-within { box-shadow:0 0 0 2px var(--green); }
+.ask-entry input { padding:8px; border:none; outline:none; color:var(--ink); background:none; min-width:0; flex:1; font-size:16px; }
+#askSend { padding:0; width:42px; min-height:42px; }
+#askSend .icon { color:white; }
+.ask-shortcuts { display:flex; gap:8px; flex-wrap:wrap; }
+.ask-shortcuts button { color:var(--green); background:var(--tint); border-radius:24px; padding:7px 12px; font-size:.84rem; font-weight:650; }
+.ask-shortcuts button:hover { box-shadow:inset 0 0 0 1px var(--green); }
+#askConsent, .ask-result small, #goalForm p { display:block; color:var(--muted); font-size:.85rem; line-height:1.5; margin-top:13px; font-weight:450; }
+.ask-result h2 { font-size:1.32rem; line-height:1.35; margin:6px 0 12px; }
+.ask-result h3 { margin:18px 0 10px; font-size:1.01rem; }
+.ask-result p { margin:10px 0; line-height:1.55; }
+.ask-result article+article { margin-top:20px; border-top:1px solid var(--line); padding-top:5px; }
+.ask-result .ask-kicker { font-size:.75rem; font-weight:730; letter-spacing:.07em; color:var(--green); text-transform:uppercase; }
+.ask-result .ask-row, .ask-snapshot div { display:flex; justify-content:space-between; gap:10px; margin-top:11px; align-items:baseline; }
+.ask-result .ask-row b { text-align:right; }
+.ask-result progress { width:100%; height:7px; border:none; display:block; margin:5px 0 14px; background:var(--canvas); border-radius:12px; overflow:hidden; accent-color:var(--green); }
+.ask-result progress::-webkit-progress-bar { background:var(--canvas); }
+.ask-result progress::-webkit-progress-value { background:var(--green); border-radius:12px; }
+.ask-snapshot { border-radius:18px; background:radial-gradient(ellipse at top right,#268868 0%,transparent 60%),#0d5542; color:white; }
+.ask-snapshot div { color:#daf4ea; font-size:.9rem; }
+.ask-snapshot b { color:white; font-weight:620; }
+.ask-snapshot div:first-child { margin:0; font-weight:600; }
+.ask-snapshot strong { display:block; padding:5px 0 15px; font-size:clamp(1.45rem,2.4vw,2rem); letter-spacing:-.04em; border-bottom:1px solid #ffffff35; margin-bottom:16px; }
+#goalForm label { margin:17px 0 6px; }
+#goalForm button { margin-top:19px; }
+#reviewText { margin-top:16px; }
+#categoryTip { display:block; margin:-8px 0 18px; font-size:.86rem; }
+@media(max-width:1080px) { #userName{display:none} #tabs{margin-left:2%} }
+@media(max-width:800px) { .ask-grid{grid-template-columns:100%} .ask-grid aside{grid-template-columns:1fr 1fr;align-items:start} }
+@media(max-width:680px) {
+  #assistant .page-head { display:flex; margin:24px 0 18px; }
+  #assistant h1 { font-size:1.55rem; }
+  #askMonth { width:155px; padding-inline:7px; }
+  .ask-grid aside { grid-template-columns:100%; }
+  .ask-grid .panel,.ask-snapshot { padding:18px; }
+  .ask-shortcuts button { padding:6px 10px; font-size:.8rem; }
+  #tabs { gap:0; } #tabs button { font-size:clamp(12px,3.4vw,14px);white-space:nowrap; }
+  #tabs .icon { display:none; }
+}
+.chat-head,.chat-tools {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.chat-head h2 {margin:0}
+.chat-head .link-button {font-size:.875rem}
+.chat-info,.chat-tools button {font-size:.82rem;color:var(--muted)}
+.chat-info {margin:5px 0 17px}
+.chat-tools {justify-content:flex-start;column-gap:19px}
+.chat-tools button {font-weight:650;background:none;padding:3px 0}
+.chat-tools button:hover {color:var(--green);text-decoration:underline}
+.ask-result {height:clamp(300px,47dvh,520px);overflow-y:auto;border-block:1px solid var(--line);scrollbar-width:thin;overflow-anchor:none;padding:0 8px 0 0}
+.ask-turn {display:flow-root;padding:17px 0 14px}
+.ask-turn+.ask-turn {border-top:1px solid var(--line)}
+.ask-bubble {width:fit-content;max-width:88%;margin:0 0 14px auto;padding:10px 16px;background:#125d48;color:white;border-radius:17px 17px 3px 17px;line-height:1.45}
+.ask-turn .ask-kicker {letter-spacing:.05em;font-size:.73rem}
+.ask-turn h3 {margin-top:10px}
+.ask-turn p {margin:7px 0}
+.ask-turn small {margin-top:9px;font-size:.79rem}
+.ask-turn .link-button {margin:9px 0 0}
+.ask-turn .ask-row {margin-top:7px}
+.ask-turn .ask-row b {flex-shrink:0;max-width:55%}
+.ask-entry {margin:12px 0 8px}
+#chatSuggestions {margin-top:14px}
+.ask-shortcuts button {text-align:left;overflow-wrap:anywhere;max-width:100%}
+#askForm button:disabled {opacity:.55;cursor:wait}
+@media(max-width:680px){
+  .ask-result {height:clamp(260px,45dvh,440px);font-size:.94rem}
+  .chat-tools {column-gap:13px}
+  .chat-tools button {font-size:.78rem}
+  .ask-entry input {padding-left:4px}
+}
+
+/* Voice conversation */
+.chat-info,.voice-head {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.chat-info button {white-space:nowrap;padding:4px 0;font-size:.83rem}
+#voiceOpen {min-height:39px;padding:8px 13px;font-size:.89rem}
+#voiceOpen .icon {color:inherit;width:17px;height:17px}
+#voiceDialog {text-align:center;width:min(470px,94%);overflow-y:auto}
+.voice-head span {font-size:.8rem;color:var(--muted)}
+.voice-orb {display:grid;place-items:center;margin:34px auto 28px;height:112px;width:112px;border-radius:50%;
+ background:radial-gradient(circle at 32% 20%,#2da87a,#12624b 72%);color:white;
+ box-shadow:0 0 0 9px #23a77816,0 0 0 19px #23a77809}
+.voice-orb svg {width:63%}
+.voice-orb path {transform-origin:center}
+#voiceDialog[data-mode=listening] .voice-orb {box-shadow:0 0 0 9px #23a77833,0 0 0 19px #23a77812}
+#voiceDialog[data-mode=speaking] .voice-orb {background:radial-gradient(circle at 30% 16%,#278c92,#18515d 72%)}
+@media(prefers-reduced-motion:no-preference){
+  #voiceDialog:is([data-mode=listening],[data-mode=speaking]) path {animation:wave .52s ease-in-out infinite alternate}
+  #voiceDialog .voice-orb path:nth-child(2n) {animation-delay:-.35s}
+  #voiceDialog .voice-orb path:nth-child(3n) {animation-delay:-.2s}
+  @keyframes wave {to{transform:scaleY(.38)}}
+}
+#voiceState {font-size:1.25rem}
+#voiceReply,#voiceHeard {line-height:1.5;margin:12px auto 0;overflow-wrap:anywhere;max-height:19dvh;overflow:auto}
+#voiceReply {font-size:1.02rem}
+#voiceHeard {color:var(--muted);font-size:.9rem}
+.voice-options {border-top:1px solid var(--line);padding-top:16px;margin-top:20px;text-align:left}
+.voice-options label {display:flex;align-items:center;gap:8px;font-weight:600;margin:0}
+#voiceConsent {margin-top:10px}
+#voiceAuto,#voiceCloud {flex:none;width:17px;height:17px;accent-color:var(--green)}
+#voiceNotice {margin-top:9px;color:var(--muted);font-size:.82rem;line-height:1.45}
+#voiceDialog .dialog-actions {margin-top:17px;display:flex;gap:12px;flex-wrap:wrap}
+#voiceDialog .btn {flex:1}
+@media(max-width:480px){
+  .chat-head h2 {font-size:1rem;gap:5px}
+  .chat-head h2 .icon {display:none}
+  #voiceOpen {padding:8px 9px;gap:5px;font-size:.82rem}
+  .chat-info {font-size:.76rem}
+}
+@media(max-height:600px){.voice-orb{width:58px;height:58px;margin:20px auto}}
+
+.chat-info {flex-wrap:wrap}
+#setupChecks {width:min(94vw,510px);max-height:90dvh;overflow:auto}
+#setupChecks section {margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+#setupChecks h3 {font-size:1rem;font-weight:700}
+#setupChecks p {font-size:.9rem;line-height:1.45;margin:8px 0}
+#setupChecks [role=status] {font-weight:600}
+#micLevel {display:block;width:100%;height:15px;margin-bottom:10px}

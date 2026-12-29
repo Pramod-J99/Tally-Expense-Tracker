@@ -45,14 +45,14 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) location.reload();
 });
 
-async function api(path, method = 'GET', body) {
+async function api(path, method = 'GET', body, signal) {
   const headers = { Accept: 'application/json' };
   if (body) headers['Content-Type'] = 'application/json';
   if (session) headers.Authorization = 'Bearer ' + session.token;
   let response;
   try {
     response = await fetch('/api/' + path, {
-      method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'
+      method, headers, signal, body: body ? JSON.stringify(body) : undefined, cache: 'no-store'
     });
   } catch {
     throw new Error('Cannot reach Tally. Check your connection and try again.');
@@ -244,7 +244,7 @@ function initDashboard() {
       item.append(dot, element('span', '', name), element('strong', '', money(amount)));
       item.onclick = () => {
         filter.value = filter.value === category ? '' : category;
-        refresh(0);
+        refresh(0,false);
       };
       legend.append(item);
     }
@@ -314,20 +314,39 @@ function initDashboard() {
     return query;
   }
 
+  let summaryCache, pendingRead, accountDirty=true;
   async function refresh(targetPage = page, reload = true) {
+    // Only cancel superseded display reads. Writes have independent lifetimes.
+    pendingRead?.abort();
+    pendingRead = new AbortController();
+    const read = path=>api(path,'GET',undefined,pendingRead.signal);
+    if (reload) {
+      accountDirty=true;
+      summaryCache=null;
+      finance.invalidatePatterns();
+    }
     const version = ++queryVersion;
     const query = filters();
+    const cached = summaryCache?.key===query.toString() && performance.now()<summaryCache.until
+      ? summaryCache.value : null;
     $('loadError').hidden = true;
     $('rows').setAttribute('aria-busy', 'true');
     try {
       const [result, summary, account] = await Promise.all([
-        api('expenses?page=' + targetPage + '&size=' + pageSize + '&' + query),
-        api('expenses/summary?' + query),
-        reload || !finance.ready() ? api('finance') : null
+        read('expenses?page=' + targetPage + '&size=' + pageSize + '&' + query),
+        cached || read('expenses/summary?' + query),
+        accountDirty || !finance.ready() ? read('finance') : null
       ]);
       if (version !== queryVersion) return;
       if (targetPage > 0 && targetPage >= result.totalPages) return refresh(Math.max(0, result.totalPages - 1));
-      if (account) finance.update(account);
+      if (account) {
+        finance.update(account);
+        accountDirty=false;
+      }
+      if (cached && cached.count!==result.totalElements ||
+          !account && [...result.content,...summary.categories].some(item=>!categories[keyOf(item)]))
+        return refresh(targetPage,true);
+      if (!cached) summaryCache={key:query.toString(),value:summary,until:performance.now()+15000};
       page = targetPage;
       renderSummary(summary);
       renderTable(result);
@@ -352,7 +371,7 @@ function initDashboard() {
     end = to;
     $('rangeLabel').textContent = label;
     dateMenu.open = false;
-    refresh(0);
+    refresh(0,false);
   }
 
   dateMenu.ontoggle = () => {
@@ -396,7 +415,9 @@ function initDashboard() {
 
   function openEditor(item = null) {
     selected = item;
+    $('categoryTip').hidden = true;
     $('expenseForm').reset();
+    $('receiptReview').hidden = true;
     $('editorTitle').textContent = item ? 'Edit expense' : 'Add expense';
     $('save').textContent = item ? 'Save changes' : 'Add expense';
     $('title').value = item?.title || '';
@@ -451,8 +472,8 @@ function initDashboard() {
   document.querySelectorAll('[data-close]').forEach(button => {
     button.onclick = () => button.closest('dialog').close();
   });
-  $('prev').onclick = () => refresh(page - 1);
-  $('next').onclick = () => refresh(page + 1);
+  $('prev').onclick = () => refresh(page - 1,false);
+  $('next').onclick = () => refresh(page + 1,false);
   $('retry').onclick = () => refresh();
   $('add').onclick = () => openEditor();
   filter.onchange = () => refresh(0,false);
@@ -490,4 +511,9 @@ if ($('dashboard')) {
   location.replace('/dashboard.html');
 } else {
   initAuth();
+}
+
+// Only handles document navigation. Never cache financial data or intercept API calls.
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('/startup.js').catch(() => {});
 }

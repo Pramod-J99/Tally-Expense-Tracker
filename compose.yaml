@@ -23,6 +23,7 @@ services:
       SPRING_PROFILES_ACTIVE: local
       DB_URL: jdbc:postgresql://db:5432/tally
       JWT_SECRET: ${JWT_SECRET:-}
+      TALLY_AI_KEY: ${TALLY_AI_KEY:-}
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USER: ${MAIL_USER:-}

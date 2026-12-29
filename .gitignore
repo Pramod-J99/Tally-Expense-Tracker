@@ -9,3 +9,12 @@ target/
 .project
 .settings/
 .DS_Store
+*.dump
+*.backup
+*.pem
+*.key
+*.p12
+*.jks
+*.jar
+*.zip
+application-secrets.properties

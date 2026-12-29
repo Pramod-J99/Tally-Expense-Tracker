@@ -8,8 +8,15 @@
   <link rel="preload" as="font" type="font/woff2" href="/assets/dm-sans.woff2" crossorigin>
   <link rel="stylesheet" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/assets/assistant.css">
+  <script src="/assets/conversation.js" defer></script>
+  <script src="/assets/voice.js" defer></script>
+  <link rel="stylesheet" href="/assets/plus.css">
+  <script src="/assets/plus.js" defer></script>
+  <script src="/assets/assistant.js" defer></script>
   <script src="/assets/finance.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/assets/checks.js" defer></script>
 </head>
 <body class="dashboard-page">
   <noscript>Please enable JavaScript to use Tally.</noscript>
@@ -21,6 +28,7 @@
           <button data-screen="overview" aria-pressed="true">Overview</button>
           <button data-screen="plan">Monthly plan</button>
           <button data-screen="trends">Trends</button>
+          <button data-screen="assistant" aria-pressed="false"><svg class="icon" aria-hidden="true"><symbol id="spark" viewBox="0 0 24 24"><path d="m10 4 2.6 7L20 14l-7.4 2.7L10 23l-2.6-6.3L1 14l6.4-3zM19 1v7m-3.5-3.5h7"/></symbol><use href="#spark"/></svg> Ask Tally</button>
         </nav>
         <div class="account d-flex align-items-center">
           <button type="button" id="theme" class="icon-btn theme" aria-label="Toggle dark mode" title="Toggle dark mode">☾</button><button id="profile" aria-label="Account settings" title="Account settings"><span class="avatar" id="avatar" aria-hidden="true"></span>
@@ -149,8 +157,164 @@
           <p id="chartReadout" role="status"></p>
         </div>
       </section>
+      <section id="assistant" hidden aria-labelledby="askHeading">
+        <div class="page-head">
+          <h1 id="askHeading">Ask Tally</h1>
+          <input type="month" id="askMonth" class="form-control month" aria-label="Month to analyze" required min="1900-01" max="9999-12">
+        </div>
+        <div id="checkup" class="panel">
+          <div class="pulse-title"><h2>This week</h2><span id="pulseDates"></span></div>
+          <div class="pulse-tools">
+            <button type="button" id="goalOpen">Savings goal</button>
+            <button type="button" id="scanOpen">Scan receipt</button>
+            <button type="button" id="pulseMore" aria-expanded="false" aria-controls="pulseDetail">Details</button>
+          </div>
+          <div id="pulseGrid" aria-live="polite">Checking your spending...</div>
+          <p id="pulseAlert" hidden></p>
+          <div id="pulseDetail" hidden></div>
+        </div>
+        <div class="ask-grid">
+          <div class="ask-primary">
+            <div class="ask-box panel">
+              <div class="chat-head">
+                <h2><svg class="icon" aria-hidden="true"><use href="#spark"/></svg> Conversation</h2>
+                <button type="button" class="btn action" id="voiceOpen">
+                  <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg>
+                  Talk to Tally
+                </button>
+              </div>
+              <div class="chat-info"><span>Last 10 exchanges in this tab. Reloading clears them.</span>
+                <button type="button" class="link-button" id="checkOpen">Check setup</button>
+                <button type="button" class="link-button" id="clearChat">Clear chat</button>
+              </div>
+              <div id="askAnswer" class="ask-result" role="log" aria-label="Conversation with Tally" aria-live="polite" tabindex="0"></div>
+              <div id="askError" role="alert" class="message" hidden></div>
+              <form id="askForm">
+                <div class="ask-shortcuts" id="chatSuggestions" aria-label="Suggested questions"></div>
+                <div class="ask-entry">
+                  <input id="askText" required maxlength="320" autocomplete="off" placeholder="Ask about spending or get help..." aria-label="Ask a question or follow up">
+                  <button class="btn action" id="askSend" aria-label="Ask Tally"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+                </div>
+                <div class="chat-tools">
+                  <button type="button" data-ask="Show a category breakdown">Categories</button>
+                  <button type="button" data-ask="Compare with the previous month">Compare months</button>
+                  <button type="button" data-ask="Check for duplicates">Duplicates</button>
+                  <button type="button" data-ask="Help">Get help</button>
+                </div>
+                <label id="askConsent" hidden><input type="checkbox" id="askCloud"> Share just this question with OpenAI for guidance or tool selection. Keep private details out.</label>
+              </form>
+            </div>
+          </div>
+          <aside>
+            <div class="ask-snapshot">
+              <div>Monthly balance <span id="askPeriod"></span></div>
+              <strong id="askNet">—</strong>
+              <div>Recorded income <b id="askEarned">—</b></div>
+              <div>Expenses <b id="askSpent">—</b></div>
+              <div>Spending limit <b id="askLimit">—</b></div>
+            </div>
+            <form id="goalForm" class="panel">
+              <h2>Plan my savings</h2>
+              <p>Try a target for <span id="goalPeriod"></span>. Previewing leaves your records unchanged.</p>
+              <label for="planIncome">Expected income <span id="planUnit"></span></label>
+              <input id="planIncome" class="form-control" type="number" min="0.01" max="9999999999.99" step="0.01" required>
+              <label for="planGoal">Amount to save</label>
+              <input id="planGoal" class="form-control" type="number" min="0" max="9999999999.99" step="0.01" placeholder="0.00" required>
+              <button class="btn action w-100" id="askPreview">Preview budget</button>
+            </form>
+          </aside>
+        </div>
+      </section>
     </main>
   </div>
+  <dialog id="targetDialog" aria-labelledby="targetTitle">
+    <h2 id="targetTitle">Savings goal</h2>
+    <p>Track one goal across visits. You update the saved amount yourself. No money moves.</p>
+    <form id="targetForm">
+      <label for="targetName">Goal name</label><input class="form-control" id="targetName" required maxlength="60" placeholder="Laptop">
+      <label for="targetCost">Target amount</label><input class="form-control" id="targetCost" type="number" required min="0.01" max="9999999999.99" step="0.01">
+      <label for="targetSaved">Already saved</label><input class="form-control" id="targetSaved" type="number" required min="0" max="9999999999.99" step="0.01" value="0">
+      <label for="targetMonthly">Monthly contribution</label><input class="form-control" id="targetMonthly" type="number" required min="0.01" max="9999999999.99" step="0.01">
+      <p id="targetEstimate" aria-live="polite"></p>
+      <div id="targetError" class="message" role="alert" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="link-button" id="targetRemove">Remove</button>
+        <button type="button" class="btn outline" id="targetCancel">Cancel</button>
+        <button type="submit" class="btn action">Save goal</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="scanDialog" aria-labelledby="scanTitle">
+    <h2 id="scanTitle">Scan a receipt</h2>
+    <p>Crop out private details first. A reduced grayscale image goes to Tally for English text recognition. The scan is temporary.</p>
+    <input id="receiptFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Receipt image">
+    <div id="scanStatus" role="status"></div>
+    <div class="dialog-actions">
+      <button type="button" class="btn outline" id="scanCancel">Cancel</button>
+      <button type="button" class="btn action" id="scanNow">Scan and review</button>
+    </div>
+  </dialog>
+  <dialog id="setupChecks" aria-labelledby="checkHeading">
+    <h2 id="checkHeading">Check your assistant</h2>
+    <section>
+      <h3>1. Microphone</h3>
+      <p>Allow microphone access and speak for a few seconds. Tally only measures volume on this device.</p>
+      <meter id="micLevel" min="0" max="1" value="0" aria-label="Microphone level"></meter>
+      <button class="btn outline" id="checkMic" type="button">Test microphone</button>
+      <p role="status" id="micResult"></p>
+    </section>
+    <section>
+      <h3>2. Speech recognition</h3>
+      <p>Say <strong>“monthly summary”</strong> in English. Your browser may process audio online. Tally discards the transcript.</p>
+      <button class="btn outline" id="checkSpeech" type="button">Test recognition</button>
+      <p role="status" id="speechResult"></p>
+    </section>
+    <section>
+      <h3>3. OpenAI (optional)</h3>
+      <p>Run one potentially billable request using a fixed test phrase. No account details or expenses are sent.</p>
+      <button class="btn outline" id="checkCloud" type="button">Test OpenAI</button>
+      <p role="status" id="cloudResult"></p>
+    </section>
+    <form method="dialog" class="dialog-actions"><button class="btn action">Close</button></form>
+  </dialog>
+  <dialog id="voiceDialog" aria-labelledby="voiceTitle" aria-describedby="voiceNotice">
+    <div class="voice-head">
+      <h2 id="voiceTitle">Talk to Tally</h2>
+      <select id="voiceLang" aria-label="Spoken language">
+        <option value="en-IN">English (India)</option>
+        <option value="te-IN">తెలుగు</option>
+        <option value="hi-IN">हिन्दी</option>
+      </select>
+    </div>
+    <div class="voice-orb" aria-hidden="true">
+      <svg viewBox="0 0 84 64" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round">
+        <path d="M6 27v10"/><path d="M18 18v28"/><path d="M30 10v44"/><path d="M42 21v22"/>
+        <path d="M54 6v52"/><path d="M66 17v30"/><path d="M78 26v12"/>
+      </svg>
+    </div>
+    <h3 id="voiceState" role="status"></h3>
+    <div id="voiceHeard" hidden></div>
+    <p id="voiceReply"></p>
+    <button id="voiceInterrupt" class="link-button" type="button" hidden>Interrupt and ask</button>
+    <div class="voice-options">
+      <label><input id="voiceAuto" type="checkbox" checked> Listen again after each reply</label>
+      <label hidden id="voiceConsent"><input id="voiceCloud" type="checkbox"> Share my next transcript with OpenAI for guidance or tool selection</label>
+      <p id="voiceNotice">Your browser may process speech online. Answers are read aloud and appear in this tab. Never say a password or code.</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" id="voiceEnd" class="btn outline">Close</button>
+      <button type="button" id="voiceStart" class="btn action">Start talking</button>
+    </div>
+  </dialog>
+  <dialog id="reviewPlan" aria-labelledby="reviewTitle">
+    <h2 id="reviewTitle">Confirm spending limit</h2>
+    <p id="reviewText"></p>
+    <div id="reviewError" class="message" role="alert" hidden></div>
+    <div class="dialog-actions">
+      <button type="button" id="cancelPlan" class="btn outline" autofocus>Cancel</button>
+      <button type="button" id="applyPlan" class="btn action">Save limit</button>
+    </div>
+  </dialog>
   <dialog id="manage" aria-labelledby="manageTitle">
     <form id="manageForm" method="dialog">
       <h2 id="manageTitle"></h2>
@@ -169,6 +333,7 @@
         <button type="button" class="icon-btn" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button>
       </div>
       <div class="field">
+        <p id="receiptReview" role="status" hidden>Receipt draft. Check the merchant, amount, currency, category and date. If the date was missing, today's date is selected.</p>
         <label for="title">Title</label>
         <input class="form-control" id="title" maxlength="120" required placeholder="e.g. Groceries" autofocus>
       </div>
@@ -186,6 +351,7 @@
         <div class="split"><label for="category">Category</label><button type="button" class="link-button" id="newLabel">+ New category</button></div>
         <select class="form-select" id="category" required><option value="" disabled selected>Select a category</option></select>
       </div>
+      <button type="button" id="categoryTip" class="link-button" hidden></button>
       <div class="field">
         <label for="description">Description <span>(optional)</span></label>
         <textarea class="form-control" id="description" placeholder="Add a note" maxlength="500" rows="3"></textarea>
