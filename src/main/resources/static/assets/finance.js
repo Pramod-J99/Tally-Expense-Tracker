@@ -30,15 +30,26 @@ function initFinance(refresh, notify) {
   const monthName = month => new Date(month+'-01T12:00:00').toLocaleString('en-IN',{month:'long',year:'numeric'});
   const assistant = initAssistant(refresh,notify);
   const controls = document.querySelectorAll('#tabs button');
+  let pendingTab;
   controls.forEach(button => button.onclick = () => {
-    if (!account) return;
+    if (!account) {
+      // Keep the latest choice while the initial account request is in flight.
+      pendingTab = button;
+      $('tabs').setAttribute('aria-busy','true');
+      notify('Loading your account…');
+      return;
+    }
+    selectTab(button);
+    if (button.dataset.screen !== 'assistant') refresh();
+  });
+
+  function selectTab(button) {
     controls.forEach(item => {
       $(item.dataset.screen).hidden = item!==button;
       item.setAttribute('aria-pressed',String(item===button));
     });
     if (button.dataset.screen === "assistant") assistant.open();
-    else refresh();
-  });
+  }
 
   function update(data) {
     account = data;
@@ -62,6 +73,13 @@ function initFinance(refresh, notify) {
     }
     renderPlan();
     drawChart();
+    if (pendingTab) {
+      const choice = pendingTab;
+      pendingTab = null;
+      $('tabs').removeAttribute('aria-busy');
+      $('notice').hidden = true;
+      selectTab(choice);
+    }
   }
 
   function balances(month) {

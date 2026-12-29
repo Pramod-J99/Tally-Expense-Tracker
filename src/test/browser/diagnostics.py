@@ -26,8 +26,20 @@ with sync_playwright() as pw:
         'email':str(uuid.uuid4())+'@example.org','fullName':'Test User','password':str(uuid.uuid4())})
     assert auth.ok
     page.evaluate('user=>localStorage.setItem("tally.session",JSON.stringify(user))',auth.json())
+    # Reproduce a cold account read and select two tabs before it completes.
+    page.add_init_script('''
+      const realFetch = window.fetch.bind(window);
+      const gate = new Promise(resolve => window.releaseAccount = resolve);
+      window.fetch = async (path, ...args) => {
+        if (path === '/api/finance') await gate;
+        return realFetch(path, ...args);
+      };
+    ''')
     page.goto(url+'/dashboard.html')
+    page.click('[data-screen=plan]')
     page.click('[data-screen=assistant]')
+    expect(page.locator('#tabs')).to_have_attribute('aria-busy','true')
+    page.evaluate('window.releaseAccount()')
     page.click('#checkOpen')
     assert page.evaluate('document.querySelector("#setupChecks").scrollWidth <= innerWidth')
     page.click('#checkMic')

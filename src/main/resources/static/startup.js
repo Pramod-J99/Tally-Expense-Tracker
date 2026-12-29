@@ -40,8 +40,13 @@ async function waitUntilReady() {
     try {
       const response = await fetch('/actuator/health', {signal:controller.signal, cache:'no-store', credentials:'omit'});
       if (response.ok && (await response.json()).status === 'UP') {
-        location.reload();
-        return;
+        // A healthy API can coexist with a gateway failure on this page.
+        const page = await fetch(location.pathname, {signal:controller.signal, cache:'no-store', credentials:'omit'});
+        if (page.ok && (page.headers.get('content-type') || '').includes('text/html') &&
+            (await page.text()).includes('/app.js')) {
+          location.reload();
+          return;
+        }
       }
     } catch { /* Retry until the deadline. */ }
     finally { clearTimeout(timer); }
