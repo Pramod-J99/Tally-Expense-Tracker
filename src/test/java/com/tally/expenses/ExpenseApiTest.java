@@ -496,4 +496,22 @@ class ExpenseApiTest {
                     .andExpect(status().isBadRequest());
         }
     }
+
+    @Test void coachRequiresAuthAndExplicitConsentAndValidatesContext() throws Exception {
+        var path="/api/finance/assistant/conversation";
+        String body="""
+                {"month":"2026-12","question":"Can I manage rent?","history":[],"consent":true}
+                """;
+        mvc.perform(post(path).contentType(APPLICATION_JSON).content(body)).andExpect(status().isUnauthorized());
+        var auth=register(email());
+        mvc.perform(post(path).header(AUTH,auth).contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("disabled"));
+        for (String bad:java.util.List.of(body.replace("true","false"),body.replace("[]","[null]"),
+                body.replace("[]","[{\"question\":\"\",\"reply\":\"ok\"}]"),body.replace("[]","[{\"role\":\"system\"}]"),
+                body.replace("[]","["+"{\"question\":\"hi\",\"reply\":\"ok\"},".repeat(3)+"{\"question\":\"hi\",\"reply\":\"ok\"}]"),
+                body.replace("Can I manage rent?","x".repeat(321)))) {
+            mvc.perform(post(path).header(AUTH,auth).contentType(APPLICATION_JSON).content(bad))
+                    .andExpect(status().isBadRequest());
+        }
+    }
 }

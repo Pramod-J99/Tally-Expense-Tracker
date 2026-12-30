@@ -6,7 +6,7 @@
 
 **Calculator** is in Overview and the expense form. Use the keypad or type a calculation to split a bill, add a tip or apply a discount. Results transfer to an editable draft. [Calculator preview](docs/calculator.png) | [Dark mode chat](docs/assistant-dark.png)
 
-**[Ask Tally instructions](ASK-TALLY.md)** · Try voice questions, receipt scanning, spending scenarios and savings goals. Open **Ask Tally > Check setup** to test microphone input, speech recognition and the optional OpenAI connection.
+**[Ask Tally instructions](ASK-TALLY.md)** · Open **Ask Tally > AI options** to choose Smart plan, on-device chat where supported, or optional GPT-4.1 mini. Try “I want to spend 6000” and “What about 4000 instead?” Open **Ask Tally > Check setup** to test microphone input, speech recognition and the optional OpenAI connection.
 
 **Already using Tally?** Follow the [Windows upgrade and feature guide](UPGRADE.md) before starting the new version. It includes backup steps, INR settings and email password recovery.
 

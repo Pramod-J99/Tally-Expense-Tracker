@@ -19,6 +19,7 @@ Get-ChildItem src/test/browser/*.py | ForEach-Object {
 
 | Script | Coverage |
 | --- | --- |
+| ai_chat.py | Spending and transfer previews, follow-ups, simulated browser AI and cloud chat, privacy and history reset |
 | theme_money.py | Tab hover contrast, calculator precision and draft transfer, borrowing, loan follow-ups and date questions |
 | google.py | Emulated Google provider callback, account linking, cancellation, password rejection, disabled fallback |
 | journey.py | Sign-up and login, optional recovery, expense lifecycle, settings, labels, filters, exports, budget, recurrence, failed refresh |

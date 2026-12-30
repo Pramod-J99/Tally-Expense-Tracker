@@ -1,6 +1,28 @@
 # Ask Tally
 
-Open the dashboard and select **Ask Tally**. This version works with the existing Tally v2 database, JWT sign-in and Brevo recovery. The standard assistant uses built-in rules, SQL and browser speech features. It needs no paid AI key. An optional language model can help with more open-ended questions. See deployment notes below for the new database migration and receipt scanner.
+Open the dashboard and select **Ask Tally**. This version works with the existing Tally v2 database, JWT sign-in and Brevo recovery. The standard assistant uses a compact text classifier, rules, SQL and browser speech features. It needs no paid AI key. An optional language model can help with more open-ended questions. This conversation upgrade requires no new database migration.
+
+
+## Choosing how Tally answers
+
+Open **Ask Tally > AI options**. Smart plan runs by default and works without an AI account. A browser refresh returns you to Smart plan.
+
+| Mode | Best use | What happens to your data |
+| --- | --- | --- |
+| Smart plan | Spending decisions, shortfalls, emergency funds and exact calculations | A small nearest-neighbor classifier compares your words and short character sequences with labeled examples bundled in coach.js. It combines this with amount checks and your own totals. No external model is required. |
+| Device AI | Talking through a dilemma in English on a supported device | The browser's built-in LanguageModel API, such as Gemini Nano on compatible Chrome desktops, processes a prompt locally. A large first download may be required. The browser decides availability. The web service still provides your account totals. |
+| OpenAI | Discussing trade-offs in your own words with GPT-4.1 mini | Only available after server setup. Choosing **Allow and use OpenAI** shares each typed question, up to three previous AI exchanges and selected monthly totals until you change modes or reload. API charges can apply. |
+
+**Try a conversation.** With 4,000 spent, no remaining bills and no income recorded, type “I want to spend 6000”. Tally shows that your costs would reach 10,000. Type “I earn 30000”, then “Save 5000” and “What about 8k instead?” The last preview should show 13,000 left after the new purchase and savings. Try “How long to save up?” and “2000” to see a four-month savings plan starting from zero. Ask “Show the math” for the calculation. Tally does not treat a missing income as a zero bank balance.
+
+[See a spending preview](docs/decision.png) · [See the mode picker](docs/modes.png)
+
+Other examples include “My salary is late”, “Build an emergency fund”, and “I earn 30000 and want to buy a laptop for 50000 and save 5000”. A possible money transfer gets a clarification. Tally cannot send money. Estimates assume all amounts are in your profile currency and spending and bills are up to date.
+
+**Privacy and control.** The generative modes only produce text. Switch to Smart plan to draft expenses. Switching modes, changing month or clearing chat resets model context. Clearing chat removes the displayed turns and leaves the selected mode unchanged. Earlier displayed Smart plan questions never enter the AI history. Keep account numbers, codes, personal identifiers and passwords out of prompts. Sensitive-text filters are a precaution and can miss details. AI answers can be wrong. Confirm the numbers before making a decision.
+
+The authenticated POST /api/finance/assistant/conversation endpoint builds its own totals from the signed-in account. It sends month, currency, monthly income and spending, previous spending, spending limit, pending bills and calculated room to OpenAI along with the question, short history and instructions. It excludes transaction descriptions, profile names, IDs, account credentials and category labels. OpenAI requests use store=false. Provider policies can still apply. No model receives a payment tool or write permission. The separate one-question checkbox in Smart plan continues to use the earlier tool selector. Voice uses the local path unless you select Device AI or explicitly check the single-transcript cloud option. Browser speech services have their own privacy policy.
+
 
 ## Spending coach
 
@@ -70,7 +92,7 @@ Use a month that has expenses. Start with a message in the left column and send 
 ## Implementation and limits
 
 - This is a domain-specific assistant. Local English rules support the examples above, common variations and short follow-ups. Unusual phrasing, multiple goals, complex dates and abbreviations can be misunderstood. Enter full amounts and verify the figures. A 10% reduction example is hypothetical, not a forecast.
-- The browser keeps the topic in memory and resolves follow-ups. The app does not store a chat history table. Cloud mode can send one question or recognized transcript to the model. Do not include secrets. Basic checks catch some sensitive inputs but cannot recognize everything. Help replies run in the browser. Financial requests go to Tally, even with cloud mode off.
+- The browser keeps the topic in memory and resolves follow-ups. The app does not store a chat history table. The optional one-question tool selector and the separate ongoing conversation mode have different sharing scopes, described above. Do not include secrets. Basic checks catch some sensitive inputs but cannot recognize everything. Help replies run in the browser. Financial requests go to Tally, even with cloud mode off.
 - POST /api/finance/assistant takes month, question and optional focus, percent, purchase, income, goal and cloud flag. Tally takes the account from the signed-in user. MoneyAssistant runs two owner-scoped aggregate queries in one read-only transaction. A drill-down or duplicate check adds a bounded result query. Duplicate candidates share the same date, amount and trimmed case-insensitive title. Up to five groups are shown, and genuine repeated purchases can match.
 - QuestionPlanner chooses a limited set of read tools. The model never runs SQL or saves a budget. PUT /api/finance/reviewed-budget requires a separate authenticated request with a positive limit and the last observed budget.
 
@@ -79,12 +101,12 @@ Use a month that has expenses. Start with a message in the left column and send 
 
 ## Optional OpenAI guidance
 
-To disable OpenAI calls, leave TALLY_AI_KEY unset. Browser speech processing can still use an online service. Only the cloud option uses a language model. It can incur API charges. Local mode uses rules, including learned title associations and keyword suggestions.
+To disable OpenAI calls, leave TALLY_AI_KEY unset. Browser speech processing can still use an online service. Device AI can run on supported browsers without an API key. OpenAI can incur API charges. Local mode uses rules, including learned title associations and keyword suggestions.
 
 1. Create a dedicated OpenAI project API key with permission to call Chat Completions. Review billing, usage controls and data processing terms before enabling this on a public service.
 2. In Render, select the web service, then **Environment**, then add **TALLY_AI_KEY**, save and deploy. Preserve JWT_SECRET, DB settings and Brevo settings. Never paste the key into Git, screenshots or chat. For local Docker Compose, supply the variable in the shell or an ignored .env file.
-3. Check the OpenAI box to allow a short educational reply or external tool selection for one question. Recognized local follow-ups, help and calculations stay on the local path even with the box checked. The integration sends the question text, a generic instruction and fixed tool schemas to gpt-4.1-mini with store=false. Data typed in the question can be sensitive. The server does not attach account IDs, database records, tool results or login tokens. The shortcuts, initial view and savings form run locally.
-4. The answer indicates external processing or a fallback. A reply without a footer used local rules. Provider errors, malformed tool calls and rate limits fall back to local routing. The built-in caps are four calls per user and twenty per process per minute, two concurrent requests and an eight-second request timeout. These limits reset on restart and do not constitute a billing cap. For multiple replicas, use shared rate limiting.
+3. In Smart plan, check the OpenAI box to allow a short educational reply or external tool selection for one question. Recognized local follow-ups, help and calculations stay on the local path even with the box checked. The integration sends the question text, a generic instruction and fixed tool schemas to gpt-4.1-mini with store=false. Data typed in the question can be sensitive. The server does not attach account IDs, database records, tool results or login tokens. The shortcuts, initial view and savings form run locally.
+4. For ongoing typed conversation use **AI options > Allow and use OpenAI**. Chat reports service failures. Switch to Smart plan for local replies. The built-in caps are four calls per user and twenty per process per minute, two concurrent requests and timeouts of eight seconds for the tool selector and sixteen seconds for conversation. These limits reset on restart and do not constitute a billing cap. For multiple replicas, use shared rate limiting.
 5. Unset TALLY_AI_KEY and redeploy to disable external requests. The app still works.
 
 ## Refresh and performance

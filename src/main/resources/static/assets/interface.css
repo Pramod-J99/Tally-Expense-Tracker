@@ -207,3 +207,19 @@ dialog {overscroll-behavior:contain;scroll-padding-block:20px}
   #overview .page-head h1 {font-size:1.4rem}
   #openCalc {font-size:.82rem;gap:4px}
 }
+
+#coachOpen {border-radius:12px;padding:7px 11px;background:var(--wash);font-weight:700}
+#coachOpen:hover,#coachOpen:focus-visible {outline:2px solid var(--green);outline-offset:2px}
+#coachPicker {width:min(485px,94vw);max-height:88dvh}
+#coachPicker section {border-top:1px solid var(--line);padding:16px 0}
+#coachPicker h3 {font-size:1.04rem;margin:0 0 6px}
+#coachPicker p,#coachPicker small {display:block;font-size:.9rem;line-height:1.46;color:var(--muted);margin:0 0 10px}
+#coachPicker .btn {min-height:36px;padding:6px 13px;font-size:.9rem}
+#coachPicker .btn:disabled {color:var(--muted);opacity:1;background:var(--canvas)}
+#coachPicker .icon-btn {font-size:1.45rem}
+.coach-reply {white-space:pre-line;overflow-wrap:anywhere}
+@media (max-width:540px) {
+  #assistant .chat-info {align-items:center;gap:6px 12px}
+  #assistant .chat-info span {order:3;width:100%}
+  #coachOpen {margin-right:auto}
+}

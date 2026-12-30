@@ -4,6 +4,7 @@
 function initAssistant(refresh,notify) {
   const month = $('askMonth'), output = $('askAnswer'), input = $('askText');
   let context = {}, opened = false;
+  const coachMode = createCoach(()=>{context={};plus.discard();invalidate();});
   const now = dateValue(new Date()).slice(0,7);
   month.value = now;
   let sequence = 0, checked = false, proposal;
@@ -26,12 +27,14 @@ function initAssistant(refresh,notify) {
     return btn;
   }
   function setMonth(value) {
+    coachMode.reset();
     month.value = value;
     $('askPeriod').textContent = $('goalPeriod').textContent = display(value);
     $('goalForm').reset();
     for (const id of ['askEarned','askSpent','askLimit','askNet']) $(id).textContent = '—';
   }
   function busy(value) {
+    $('coachOpen').disabled=value;
     document.querySelectorAll('#askForm button,#askPreview').forEach(btn=>btn.disabled=value);
     $('voiceOpen').disabled = value;
     $('planGoal').readOnly = $('planIncome').readOnly = value;
@@ -46,6 +49,7 @@ function initAssistant(refresh,notify) {
     if (selected===month.value) snapshot(a);
   });
   function beginMonth() {
+    coachMode.reset();
     plus.discard();
     ++sequence;
     context = {};
@@ -442,7 +446,51 @@ function initAssistant(refresh,notify) {
       if (request===sequence) busy(false);
     }
   }
-  function submit(raw,cloud,spokenLang) {
+  async function discuss(raw,plan,generate,request) {
+    const section=turn(raw);
+    const pending=element('p','',generate?'Thinking through your question…':'Checking this month’s figures…');
+    section.append(pending);
+    scroll(section);
+    try {
+      const a=await api('finance/assistant','POST',{month:month.value,question:'Check budget'});
+      if(request!==sequence) return;
+      snapshot(a);
+      pending.remove();
+      let preview;
+      if(plan?.error) preview={title:'Which amount should I use?',text:'Use a single full amount in '+a.currency+' for this preview. I cannot send money.',next:['Show my balance']};
+      else if(plan) preview=previewSituation(plan,a,money);
+      context=plan && !plan.error?{situation:plan,awaiting:preview.awaiting}:{};
+      if(preview) {
+        section.append(element('h3','',preview.title));
+        for(const [label,value] of preview.rows||[]) div(section,label,value);
+        section.append(element('p','',preview.text));
+      }
+      if(generate) {
+        section.append(pending);
+        scroll(section);
+        const result=await coachMode.respond(raw,a);
+        if(request!==sequence) return;
+        pending.remove();
+        if(result.status==='ready') {
+          section.append(element('div','ask-kicker',coachMode.label()+' · Suggestion'),element('p','coach-reply',result.reply));
+        } else {
+          const why={busy:'AI is busy. Please wait a minute.',private:'Keep codes and private details out of the conversation.',disabled:'OpenAI is off.'};
+          section.append(element('p','',why[result.status]||'AI couldn’t answer this time. Try Smart plan or ask again.'));
+        }
+      }
+      section.append(element('small','','Preview only · No changes saved'));
+      suggest(preview?.next||['Show my balance','Upcoming bills','How can I save more?']);
+      scroll(section);
+      return {section,spoken:section.querySelector('.coach-reply')?.textContent || preview?.text};
+    } catch {
+      if(request===sequence) {
+        pending.remove();
+        section.append(element('p','','I couldn’t check this month’s figures. Please retry when you’re connected.'));
+      }
+    } finally { if(request===sequence) busy(false); }
+  }
+
+  function submit(raw,cloud,spokenLang,typed=false) {
     if (!raw || $('askSend').disabled || !month.reportValidity()) return;
     if (!spokenLang) input.value = '';
     $('askCloud').checked = false;
@@ -468,6 +516,20 @@ function initAssistant(refresh,notify) {
     busy(true);
     showError('askError','');
     invalidate();
+    const generate=coachMode.mode()==='device' && (typed || !!spokenLang) || coachMode.mode()==='cloud' && (typed || (!!spokenLang && cloud));
+    const plan=plus.hasDraft() || intent.issue || intent.loan || intent.percent || intent.stats ? null : planSituation(question,prior);
+    if (generate || plan) {
+      plus.discard();
+      if(value!==month.value) setMonth(value);
+      // Numeric answers to local prompts and security-related messages stay local.
+      const share=generate && !/^\s*[\d,.]+\s*$|\b(?:password|otp|passcode|secret|token|pin|cvv|api key|verification code|ifsc|bank account number)\b|(?:\d[ .-]?){10}/i.test(raw);
+      if (!share && !plan) {
+        busy(false);
+        showError('askError','Keep private details out of AI chat. Describe the situation without codes or account numbers.');
+        return;
+      }
+      return discuss(raw,plan,share,request);
+    }
     if (intent.reply || intent.loan || intent.stats || intent.insight) {
       plus.discard();
       busy(false);
@@ -518,7 +580,7 @@ function initAssistant(refresh,notify) {
       }
     });
   }
-  initTallyVoice(submit,plus.discard);
+  initTallyVoice(submit,plus.discard,coachMode.mode);
   new ResizeObserver(()=>{
     const last = output.lastElementChild;
     if (last && output.clientHeight) scroll(last);
@@ -528,7 +590,7 @@ function initAssistant(refresh,notify) {
   $('clearChat').onclick = ()=>{beginMonth();input.focus();};
   $('askForm').onsubmit = e=>{
     e.preventDefault();
-    submit(input.value.trim(),$('askCloud').checked);
+    submit(input.value.trim(),$('askCloud').checked,undefined,true);
     input.focus();
   };
   document.querySelectorAll('[data-ask]').forEach(btn=>btn.onclick=()=>submit(btn.dataset.ask,false));
@@ -604,8 +666,7 @@ function initAssistant(refresh,notify) {
     if (!checked) {
       checked = true;
       api('finance/assistant').then(data=>{
-        $('askConsent').hidden=!data.cloud;
-        $('answerMode').textContent=data.cloud?'OpenAI optional · Last 10 exchanges':'Built-in assistant · Last 10 exchanges';
+        coachMode.configure(data.cloud);
       }).catch(()=>{checked=false;});
     }
     if (!opened) {

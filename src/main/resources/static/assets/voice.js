@@ -98,7 +98,7 @@ function spokenAnswer({section,data:a,period,coach}) {
   }).replaceAll(' · ', ', ').replaceAll('OTP','O T P');
 }
 
-function initTallyVoice(submit,discard=()=>{}) {
+function initTallyVoice(submit,discard=()=>{},engine=()=>"smart") {
   const dialog = $('voiceDialog'), start = $('voiceStart'), end = $('voiceEnd');
   const heard = $('voiceHeard'), reply = $('voiceReply'), auto = $('voiceAuto');
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -267,7 +267,11 @@ function initTallyVoice(submit,discard=()=>{}) {
     reply.textContent = 'Ask about your spending, plan a purchase or get help with Tally.';
     const supported = window.isSecureContext && Recognition && synth && window.SpeechSynthesisUtterance;
     cloud.checked = false;
-    $('voiceConsent').hidden = !supported || $('askConsent').hidden;
+    const conversation=engine()==='cloud';
+    $('voiceConsent').hidden = !supported || (!conversation && $('askConsent').hidden);
+    $('voiceScope').textContent=conversation?
+      'Share this next transcript, monthly totals and up to 3 AI exchanges with OpenAI':
+      'Share my next transcript with OpenAI for guidance or tool selection';
     auto.parentElement.hidden = !supported;
     if (!supported) {
       state('unsupported','Voice is unavailable here');

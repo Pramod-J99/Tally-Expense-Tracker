@@ -14,6 +14,7 @@
   <script src="/assets/voice.js" defer></script>
   <link rel="stylesheet" href="/assets/plus.css">
   <script src="/assets/plus.js" defer></script>
+  <script src="/assets/coach.js" defer></script>
   <script src="/assets/assistant.js" defer></script>
   <script src="/assets/finance.js" defer></script>
   <script src="/assets/calculator.js" defer></script>
@@ -192,7 +193,8 @@
                   Talk to Tally
                 </button>
               </div>
-              <div class="chat-info"><span id="answerMode">Built-in assistant · Last 10 exchanges</span>
+              <div class="chat-info"><button id="coachOpen" class="link-button" aria-haspopup="dialog" title="Choose your AI assistant">AI options ▾</button>
+                <span id="answerMode">Smart plan · Last 10 exchanges</span>
                 <button type="button" class="link-button" id="checkOpen">Check setup</button>
                 <button type="button" class="link-button" id="clearChat">Clear chat</button>
               </div>
@@ -201,7 +203,7 @@
               <form id="askForm">
                 <div class="ask-shortcuts" id="chatSuggestions" aria-label="Suggested questions"></div>
                 <div class="ask-entry">
-                  <input id="askText" required maxlength="320" autocomplete="off" placeholder="Ask about spending, bills, loans or savings..." aria-label="Ask a question or follow up">
+                  <input id="askText" required maxlength="320" autocomplete="off" placeholder="Try “I want to spend 6000 on a phone”" aria-label="Ask a question or follow up">
                   <button class="btn action" id="askSend" aria-label="Ask Tally"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
                 </div>
                 <div class="chat-tools">
@@ -264,6 +266,29 @@
       <button type="button" class="btn action" id="scanNow">Scan and review</button>
     </div>
   </dialog>
+  <dialog id="coachPicker" aria-labelledby="coachHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="coachHeading">Choose your assistant</h2>
+      <button type="submit" class="icon-btn" aria-label="Close assistant choices">×</button>
+    </form>
+    <section>
+      <h3>Smart plan</h3>
+      <p>Recognizes money questions and calculates using your records. Try “I need to spend 6000” or “My salary is late”. No external AI.</p>
+      <button type="button" id="chooseSmart" class="btn action">Use Smart plan</button>
+    </section>
+    <section>
+      <h3>Device AI</h3>
+      <p>Talk through a decision in English with your browser’s AI. Read-only. No external AI account needed.</p>
+      <p id="deviceStatus" role="status">Checking your browser…</p>
+      <button type="button" id="chooseDevice" class="btn outline" disabled>Use device AI</button>
+    </section>
+    <section>
+      <h3>OpenAI · GPT-4.1 mini</h3>
+      <p id="cloudStatus">Checking availability…</p>
+      <button type="button" id="chooseCloud" class="btn outline" disabled>Allow and use OpenAI</button>
+    </section>
+    <small>AI suggestions can be wrong. Check important figures. Changing modes resets AI memory. Clear chat removes the visible conversation too.</small>
+  </dialog>
   <dialog id="setupChecks" aria-labelledby="checkHeading">
     <h2 id="checkHeading">Check your assistant</h2>
     <section>
@@ -308,7 +333,7 @@
     <button id="voiceInterrupt" class="link-button" type="button" hidden>Interrupt and ask</button>
     <div class="voice-options">
       <label><input id="voiceAuto" type="checkbox" checked> Listen again after each reply</label>
-      <label hidden id="voiceConsent"><input id="voiceCloud" type="checkbox"> Share my next transcript with OpenAI for guidance or tool selection</label>
+      <label hidden id="voiceConsent"><input id="voiceCloud" type="checkbox"><span id="voiceScope">Share my next transcript with OpenAI for guidance or tool selection</span></label>
       <p id="voiceNotice">Your browser may process speech online. Answers are read aloud and appear in this tab. Never say a password or code.</p>
     </div>
     <div class="dialog-actions">
