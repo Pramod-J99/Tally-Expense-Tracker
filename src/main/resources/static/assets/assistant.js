@@ -89,6 +89,74 @@ function initAssistant(refresh,notify) {
       document.querySelector('[data-screen="'+screen+'"]').click();
     });
   }
+  function answerCard(section,reply) {
+    section.append(element('h3','',reply.title),element('p','',reply.text));
+    if (reply.go) jump(section,reply.go,month.value);
+    suggest(reply.next);
+    scroll(section);
+    return {section};
+  }
+
+  function simpleAnswer(raw,intent) {
+    const section=turn(raw);
+    context={};
+    if (intent.loan) {
+      const loan=intent.loan;
+      context.loan=loan;
+      section.append(element('h3','','Estimated monthly payment · '+money(loan.payment)));
+      div(section,'Loan amount',money(loan.principal));
+      div(section,'Annual rate',loan.rate+'%');
+      div(section,'Term',loan.months+' months');
+      div(section,'Total interest',money(loan.interest));
+      div(section,'Total repayment',money(loan.principal+loan.interest));
+      section.append(element('p','','Fixed rate with monthly payments, excluding fees. No money was borrowed or recorded.'));
+      suggest([loan.months===24?'What about 12 months?':'What about 24 months?',loan.rate===10?'What about 8%?':'What about 10%?','Show my balance']);
+      scroll(section);
+      return {section};
+    }
+    return answerCard(section,intent.reply);
+  }
+
+  async function statsAnswer(raw,stats,request) {
+    const section=turn(raw);
+    const query=new URLSearchParams();
+    const date=new Date();
+    let period=display(month.value);
+    if (stats.day) {
+      if (stats.day==='yesterday') date.setDate(date.getDate()-1);
+      period=dateValue(date);
+      query.set('startDate',period);
+      query.set('endDate',period);
+      section.querySelector('.ask-kicker').textContent='Tally · '+period;
+    } else {
+      query.set('startDate',month.value+'-01');
+      const end=new Date(month.value+'-01T12:00:00');
+      end.setMonth(end.getMonth()+1,0);
+      query.set('endDate',dateValue(end));
+    }
+    if (stats.focus) {
+      const key=Object.keys(categories).find(k=>categories[k][0]===stats.focus);
+      if (key) query.set(key.startsWith(':')?'label':'category',key.replace(/^:/,''));
+    }
+    const loading=element('p','','Checking expenses…');
+    section.append(loading);
+    busy(true);
+    try {
+      const {total,count}=await api('expenses/summary?'+query);
+      if (request!==sequence) return;
+      loading.remove();
+      context={focus:stats.focus};
+      const title=(stats.focus || 'Expenses')+' · '+period;
+      const text=count?count+(count===1?' purchase totaling ':' purchases totaling ')+money(total)+'. Average per purchase: '+money(total/count)+'.':
+        'No matching expenses are recorded for this period.';
+      return answerCard(section,{title,text,next:['What about yesterday?','Show my largest purchases','Show all categories']});
+    } catch {
+      if (request===sequence) loading.textContent='I couldn’t check these expenses. Please try again.';
+    } finally {
+      if (request===sequence) busy(false);
+    }
+  }
+
   function localReply(question,intent) {
     const section = turn(question);
     context = intent.awaiting ? {...context,awaiting:intent.awaiting,income:intent.income||context.income} : {issue:intent.issue};
@@ -305,10 +373,13 @@ function initAssistant(refresh,notify) {
         }
         if (!p.days) say('This month has ended. Choose the current month to plan ahead.');
         else if (p.target==null) action(box,'Enter a savings target',()=>($('planIncome').value?$('planGoal'):$('planIncome')).focus());
-      } else say('I can check income, spending categories, largest purchases, changes and budget limits for the selected month. Choose a shortcut to start.');
+      } else {
+        title('Could you narrow that down?');
+        say('I didn’t recognize that question. Try naming a category and a time period, like “How much did I spend on food today?” Or choose a topic below.');
+      }
       section.append(box);
     }
-    if (a.tools.includes('HELP')) next = ['Help','Show my monthly summary'];
+    if (a.tools.includes('HELP')) next = ['What can you do?','Show my balance','Estimate an EMI','Help'];
     if (!focus && a.tools.includes('COMPARE') && a.changes.length)
       next = ['Compare '+a.changes[0].label,'Show all categories'];
     if (a.mode!=='local') section.append(element('small','',a.mode==='cloud'?
@@ -324,7 +395,7 @@ function initAssistant(refresh,notify) {
     if (intent.issue || intent.note) {
       return {section:localReply(question,intent)};
     }
-    const {command,welcome,coach,...options} = intent;
+    const {command,welcome,coach,insight,...options} = intent;
     const section = turn(question);
     output.querySelectorAll('.ask-retry').forEach(button=>button.remove());
     const pending = element('p','','Checking your records…');
@@ -337,6 +408,11 @@ function initAssistant(refresh,notify) {
       pending.remove();
       context = {focus:a.focus?.name,command:{LARGEST:'Largest purchases',BREAKDOWN:'Category breakdown',
         SUMMARY:'Monthly summary',DUPLICATES:'Check for duplicates',PLAN:'Show my budget'}[a.tools[0]]};
+      if (insight) {
+        snapshot(a);
+        context={insight};
+        return answerCard(section,explainMoney(insight,a,money));
+      }
       if (a.simulation && a.focus) {
         context.scenario = a.focus.name.toLowerCase();
         scenario(a,section);
@@ -392,6 +468,14 @@ function initAssistant(refresh,notify) {
     busy(true);
     showError('askError','');
     invalidate();
+    if (intent.reply || intent.loan || intent.stats || intent.insight) {
+      plus.discard();
+      busy(false);
+      if (intent.reply || intent.loan) return Promise.resolve(simpleAnswer(raw,intent));
+      if (value!==month.value && !intent.stats?.day) setMonth(value);
+      if (intent.stats) return statsAnswer(raw,intent.stats,request);
+      return ask(raw,intent);
+    }
     return plus.handle(intent.weeklyDrivers?'What changed this week?':raw,lang,!!spokenLang).then(result=>{
       if (request!==sequence) return;
       busy(false);
@@ -519,7 +603,10 @@ function initAssistant(refresh,notify) {
     plus.check();
     if (!checked) {
       checked = true;
-      api('finance/assistant').then(data=>$('askConsent').hidden=!data.cloud).catch(()=>{checked=false;});
+      api('finance/assistant').then(data=>{
+        $('askConsent').hidden=!data.cloud;
+        $('answerMode').textContent=data.cloud?'OpenAI optional · Last 10 exchanges':'Built-in assistant · Last 10 exchanges';
+      }).catch(()=>{checked=false;});
     }
     if (!opened) {
       opened = true;

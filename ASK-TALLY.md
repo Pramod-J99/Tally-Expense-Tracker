@@ -44,6 +44,12 @@ Use a month that has expenses. Start with a message in the left column and send 
 
 | First message | Follow-up | What to expect |
 | --- | --- | --- |
+| What can u do? | What did I spend today? | See examples and check spending on today's date in the browser's time zone. |
+| How much on food? | What about yesterday? | Check the same category on the previous date, even across a month boundary. |
+| Why is my balance negative? | How do I add income? | Compare recorded income with expenses, then open Monthly plan. |
+| Can I borrow some money? | Estimate an EMI | Tally can help plan repayments but cannot lend money or approve a loan. |
+| EMI 10000 at 12% for 12 months | What about 24 months? | Compare monthly repayments and total interest at the same amount and annual rate. |
+| How many purchases? | What is my savings rate? | See the count and average, then check the percentage of income left after expenses. |
 | How much on food? | Why did that go up? | Two months of totals, counts and average purchases when both have records. |
 | How much on food? | Show those purchases | Up to five of your largest food purchases with dates. |
 | I earn 30000 and want to save 8000 | What if I save 2000 more? | The draft spending limit changes from 22,000 to 20,000. |
@@ -52,6 +58,8 @@ Use a month that has expenses. Start with a message in the left column and send 
 | Check for duplicates | Missing expense | Check possible matches and troubleshoot filters. Nothing is deleted. |
 | OTP not arriving | Still not working | See the reset time window and how to get more help. Never paste a code. |
 
+- **What can I ask?** shows built-in examples. Tally uses local rules and authenticated summaries. It can miss new wording and cannot answer every general question. The optional OpenAI connection is separate. Loan estimates assume fixed monthly payments and exclude fees. No loan is requested or recorded.
+- **Calculator** opens in Overview or beside the Amount field in an expense. Try `1200 / 3 + 10%` for a three-way split with a tip. Check the result, then select **Use in new expense** or **Use amount** to fill a draft. Close the calculator to leave the existing amount untouched. Percentages after plus or minus are relative to the preceding subtotal. Only saving the expense changes your records.
 - **Get help** covers sign-in, reset codes, missing expenses, recurring charges, budgets, exports and slow loading. The guide cannot inspect email delivery, recover an account, fix an outage or contact support. For a persistent issue, report the time and a redacted error message to the site owner.
 - **Clear chat** removes the conversation and draft, then loads a fresh summary. The most recent 10 exchanges are held in the page. Refreshing, signing out or using the month picker starts over. Switching dashboard tabs keeps the chat and refreshes the balance card on return. Previous answers are snapshots. Ask again after edits.
 - The date picker sets the month. "Last month" refers to the month before today. Comparisons look at the calendar month preceding the selected one, even during a partial month. Overview filters do not affect these answers.

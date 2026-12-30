@@ -42,3 +42,25 @@ for (const bad of ['Cut food by 0%','Reduce transport by 125%','What about 30%?'
   assert.equal(intent(bad).percent,undefined);
 assert.equal(intent('Why?',{weekly:true}).weeklyDrivers,true);
 console.log('Conversation checks passed.');
+
+assert.match(intent('can i borrow some money').insight,/borrow/);
+assert.match(intent('what can u do').reply.title,/help with/);
+assert.match(intent('What can you do?').reply.text,/draft/);
+assert.equal(intent('How much did I spend on Food today?').stats.focus,'Food');
+assert.equal(intent('What about yesterday?',food).stats.focus,'Food');
+assert.equal(intent('How many purchases?').stats.day,undefined);
+assert.equal(intent('Upcoming bills').insight,'bills');
+assert.equal(intent('My savings rate').insight,'rate');
+assert.equal(intent('Why?',{insight:'balance'}).insight,'explain');
+assert.equal(intent('How do I add income?').reply.go,'plan');
+assert.equal(intent('My password is abc123 can I borrow money?').private,true);
+assert.equal(intent('Spent 300 today on coffee').stats,undefined);
+assert.equal(intent('How can I repay debt?').reply.title,'Plan repayments');
+const emi=intent('EMI 10000 at 12% for 12 months').loan;
+assert.equal(emi.payment.toFixed(2),'888.49');
+assert.equal(intent('What about 24 months?',{loan:emi}).loan.months,24);
+assert.equal(intent('What about 0%?',{loan:emi}).loan.interest,0);
+assert.equal(intent('Loan 1200 at 0% for 1 year').loan.payment,100);
+assert.equal(intent('EMI 1000 at 12% for 0 months').loan,undefined);
+assert.equal(intent('EMI 1000 at 12% for 500 months').loan,undefined);
+console.log('Built-in money guidance, loan estimates and follow-ups passed.');

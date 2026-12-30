@@ -582,6 +582,7 @@ function initDashboard() {
   $('next').onclick = () => refresh(page + 1,false);
   $('retry').onclick = () => refresh(retryPage);
   $('add').onclick = () => openEditor();
+  initCalculator(openEditor);
   filter.onchange = () => refresh(0,false);
   let timer;
   $('search').oninput = () => {

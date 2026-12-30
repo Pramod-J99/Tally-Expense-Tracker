@@ -3,10 +3,23 @@
   --surface:#fff;
   --wash:#e4f3eb;
   --ease-out:cubic-bezier(.2,.7,.2,1);
+}
+/* Keep light-only tokens out of the dark palette in style.css. */
+:root[data-bs-theme=light] {
   --canvas:#f3f6f4;
   --muted:#596d65;
 }
-:root[data-bs-theme=dark] {--surface:#1b2e29;--wash:#27463b}
+:root[data-bs-theme=dark] {--surface:#1b2e29;--wash:#27463b;--hover:#304a42}
+:root[data-bs-theme=dark] .icon-btn:not(:disabled):hover,
+:root[data-bs-theme=dark] .presets button:hover,
+:root[data-bs-theme=dark] .switcher button:hover {background:var(--hover);color:var(--ink)}
+:root[data-bs-theme=dark] .actions .icon-btn.trash:hover {background:#502c2b;color:#ffc1ba}
+:root[data-bs-theme=dark] .ask-entry input::placeholder {color:var(--muted);opacity:1}
+:root[data-bs-theme=dark] .ask-entry input {caret-color:var(--green)}
+:root[data-bs-theme=dark] #tabs button:is(:hover,:focus-visible) {background:var(--hover);color:var(--ink)}
+:root[data-bs-theme=dark] #tabs button[aria-pressed=true] {color:#95f3cf;background:var(--wash)}
+:root[data-bs-theme=dark] #tabs button[aria-pressed=true]:hover {box-shadow:inset 0 0 0 1px var(--green)}
+:root[data-bs-theme=dark] button:focus-visible {outline-color:var(--green)}
 html {scroll-padding-block:95px 28px}
 button,summary {touch-action:manipulation}
 button, .btn, summary, .form-control, .form-select {
@@ -166,3 +179,31 @@ dialog {overscroll-behavior:contain;scroll-padding-block:20px}
 #linkGoogle .action {margin:0;width:auto}
 #linkGoogle .dialog-actions {flex-wrap:wrap}
 .auth-box:has(#googleAccess:not([hidden])) .switcher {margin:20px 0}
+
+/* Quick calculations share the same surfaces and keyboard focus as the ledger. */
+#openCalc {justify-self:end}
+.amount-box {position:relative}
+#amount {padding-right:43px;appearance:textfield}
+#amount::-webkit-inner-spin-button {appearance:none}
+#calculateAmount {position:absolute;right:4px;top:50%;margin-top:-17px;color:var(--green)}
+#calculator {width:min(370px,calc(100vw - 24px));padding:21px}
+#calculator .dialog-head {margin-bottom:14px}
+.calc-screen {background:var(--canvas);border-radius:14px;padding:14px;text-align:right;font-variant-numeric:tabular-nums}
+#calcExpression {white-space:nowrap;overflow:auto;color:var(--muted);font-size:.93rem}
+#calcResult {display:block;overflow-wrap:anywhere;color:var(--ink);font-size:clamp(1.25rem,5.6vw,1.65rem);font-weight:700}
+#calcKeys {display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+#calcKeys button {border-radius:12px;background:var(--canvas);min-height:clamp(44px,6.5dvh,54px);font-size:1.12rem}
+#calcKeys button.calc-op,#calcKeys button:first-child {background:var(--wash);color:var(--green);font-weight:700}
+#calcKeys button:last-child {background:#126c52;color:white}
+#calcKeys button[data-key="0"] {grid-column:span 2}
+#calcKeys button:hover {box-shadow:inset 0 0 0 1.5px var(--green)}
+#calcHint {display:block;line-height:1.4}
+#useAmount {width:100%;margin-top:14px}
+@media (max-width:680px) {
+  #overview .page-head h1 {grid-column:1}
+  #openCalc {padding-inline:9px;min-height:42px}
+}
+@media(max-width:360px) {
+  #overview .page-head h1 {font-size:1.4rem}
+  #openCalc {font-size:.82rem;gap:4px}
+}

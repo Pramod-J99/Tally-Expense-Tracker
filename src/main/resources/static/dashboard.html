@@ -16,6 +16,7 @@
   <script src="/assets/plus.js" defer></script>
   <script src="/assets/assistant.js" defer></script>
   <script src="/assets/finance.js" defer></script>
+  <script src="/assets/calculator.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/assets/checks.js" defer></script>
   <link rel="stylesheet" href="/assets/interface.css">
@@ -47,6 +48,7 @@
       <div id="overview" class="workspace-view">
       <div class="page-head">
         <h1>Dashboard</h1>
+        <button type="button" class="btn outline" id="openCalc" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h.2m3.8 0h.2m3.8 0h.2M8 15h.2m3.8 0h.2M8 18.5h.2m3.8 0h.2M16 15v3.5"/></svg> Calculator</button>
         <details class="period" id="dateMenu">
           <summary class="btn outline"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#calendar"></use></svg><span id="rangeLabel">All time</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#down"></use></svg></summary>
           <div class="date-panel panel">
@@ -190,7 +192,7 @@
                   Talk to Tally
                 </button>
               </div>
-              <div class="chat-info"><span>Last 10 exchanges. Cleared on reload.</span>
+              <div class="chat-info"><span id="answerMode">Built-in assistant · Last 10 exchanges</span>
                 <button type="button" class="link-button" id="checkOpen">Check setup</button>
                 <button type="button" class="link-button" id="clearChat">Clear chat</button>
               </div>
@@ -199,10 +201,11 @@
               <form id="askForm">
                 <div class="ask-shortcuts" id="chatSuggestions" aria-label="Suggested questions"></div>
                 <div class="ask-entry">
-                  <input id="askText" required maxlength="320" autocomplete="off" placeholder="Ask about spending or get help..." aria-label="Ask a question or follow up">
+                  <input id="askText" required maxlength="320" autocomplete="off" placeholder="Ask about spending, bills, loans or savings..." aria-label="Ask a question or follow up">
                   <button class="btn action" id="askSend" aria-label="Ask Tally"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
                 </div>
                 <div class="chat-tools">
+                  <button type="button" data-ask="What can you do?">What can I ask?</button>
                   <button type="button" data-ask="Show a category breakdown">Categories</button>
                   <button type="button" data-ask="Compare with the previous month">Compare months</button>
                   <button type="button" data-ask="Check for duplicates">Duplicates</button>
@@ -333,6 +336,19 @@
       </div>
     </form>
   </dialog>
+  <dialog id="calculator" aria-labelledby="calcHeading">
+    <div class="dialog-head">
+      <h2 id="calcHeading">Calculator</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close calculator"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button>
+    </div>
+    <div class="calc-screen">
+      <div id="calcExpression" dir="ltr"></div>
+      <output id="calcResult" aria-live="polite"></output>
+    </div>
+    <div id="calcKeys" aria-label="Calculator keys"></div>
+    <small id="calcHint">Split a bill with ÷ or add a tip with + 10%. Amounts round to two decimals.</small>
+    <button class="btn action" type="button" id="useAmount">Use amount</button>
+  </dialog>
   <dialog id="editor" aria-labelledby="editorTitle">
     <form id="expenseForm" method="dialog">
       <div class="dialog-head">
@@ -347,7 +363,10 @@
       <div class="row gx-3">
         <div class="col-6 field">
           <label for="amount">Amount (<span id="currency">INR</span>)</label>
+          <div class="amount-box">
+          <button class="icon-btn" type="button" id="calculateAmount" aria-label="Calculate amount" title="Calculate amount" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h.2m3.8 0h.2m3.8 0h.2M8 15h.2m3.8 0h.2M8 18.5h.2m3.8 0h.2M16 15v3.5"/></svg></button>
           <input type="number" class="form-control" id="amount" placeholder="0.00" step="0.01" inputmode="decimal" min="0.01" max="9999999999.99" required>
+          </div>
         </div>
         <div class="col-6 field">
           <label for="expenseDate">Date</label>

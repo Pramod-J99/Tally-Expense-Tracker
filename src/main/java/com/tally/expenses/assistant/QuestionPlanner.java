@@ -191,11 +191,14 @@ public class QuestionPlanner {
             return List.of(Tool.HELP);
         if (matches(q,"duplicates?|duplicated|twice|double charged|double entries"))
             return List.of(Tool.DUPLICATES);
-        if (matches(q,"compare|comparison|change[ds]?|difference|increas\\w*|decreas\\w*|higher|lower|more|less|versus|vs|trend|why"))
+        // A question word alone is not evidence for a financial tool.
+        boolean financial = matches(q, "money|expenses?|spending|spend|spent|income|costs?|month|months|monthly|balance|bills?|purchases?|budgets?|savings?|categories|limit|cash|salary|payments?");
+        if (financial && matches(q,"left|available|cut|reduce|daily")) steps.add(Tool.PLAN);
+        if (matches(q,"compare|comparison|change[ds]?|difference|increas\\w*|decreas\\w*|higher|lower|versus|vs|trend") || (financial && matches(q,"more|less|why")))
             steps.add(Tool.COMPARE);
-        if (matches(q,"budget\\w*|plan\\w*|limit|left|remaining|save|goal|afford|cut|reduce|available|daily"))
+        if (matches(q,"budgets?|budgeting|plans?|planning|limits?|remaining|save|goals?|afford|daily spending limit|how much is left|how much can i spend"))
             steps.add(Tool.PLAN);
-        if (matches(q,"categor\\w*|breakdown|where|food|transport|shopping|utilities|entertainment|healthcare|other"))
+        if (matches(q,"categor\\w*|breakdown|food|transport|shopping|utilities|entertainment|healthcare") || (financial && matches(q,"where|other")))
             steps.add(Tool.BREAKDOWN);
         if (matches(q,"largest|biggest|expensive|highest|top|purchases?") && !steps.contains(Tool.BREAKDOWN))
             steps.add(Tool.LARGEST);

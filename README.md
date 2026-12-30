@@ -4,6 +4,8 @@
 
 **Sign in** with email and password or configure a Google Web client for Gmail and managed Workspace accounts. Existing accounts must confirm their Tally password once before linking. The Google button stays hidden until the app receives a validly formatted client ID.
 
+**Calculator** is in Overview and the expense form. Use the keypad or type a calculation to split a bill, add a tip or apply a discount. Results transfer to an editable draft. [Calculator preview](docs/calculator.png) | [Dark mode chat](docs/assistant-dark.png)
+
 **[Ask Tally instructions](ASK-TALLY.md)** · Try voice questions, receipt scanning, spending scenarios and savings goals. Open **Ask Tally > Check setup** to test microphone input, speech recognition and the optional OpenAI connection.
 
 **Already using Tally?** Follow the [Windows upgrade and feature guide](UPGRADE.md) before starting the new version. It includes backup steps, INR settings and email password recovery.
@@ -316,7 +318,7 @@ Run `mvn clean verify` to compile, test and build `target/tally.jar`. The defaul
 |---|---:|---|
 | `ExpenseServiceTest` | 8 | Mockito repository, real mapper, ownership, CRUD, validation, pages and exact totals |
 | `ResetMailerTest` | 9 | Brevo HTTP contract, recipient isolation, sender configuration, provider errors and SMTP settings |
-| `QuestionPlannerTest` | 6 | Assistant intent and question planning |
+| `QuestionPlannerTest` | 7 | Assistant intent and question planning |
 | `GoogleSignInTest` | 4 | Signed local fixtures, identity validation, replay, same-account linking and disabled setup |
 | `ExpenseApiTest` | 22 | Budget, income, profiles, recurring charges, OTP, labels, search, Spring MVC, real security chain, login errors, account isolation, persistence, date filters and summary across pages |
 | `JwtServiceTest` | 2 | Production secret checks, ephemeral key isolation and subject round trip |
@@ -450,7 +452,7 @@ Use these after you have run the project and can explain the implementation. The
 - Built a full-stack personal expense tracker with Java 17, Spring Boot, PostgreSQL and a responsive Bootstrap dashboard, connecting 16 REST operations to a browser-based workflow for recording and reviewing purchases.
 - Enforced per-account access with Spring Security, BCrypt and signed JWTs, verifying that a second account cannot read, change, delete or aggregate another user's purchases.
 - Implemented paginated expense history and analytics for built-in and custom categories using shared JPQL filters and database-side aggregation, keeping totals independent of page size.
-- Packaged the application for cloud deployment with a multi-stage Docker build, externalized secrets, Flyway migrations and an Actuator health check, with 51 automated Java tests covering core behavior.
+- Packaged the application for cloud deployment with a multi-stage Docker build, externalized secrets, Flyway migrations and an Actuator health check, with 52 automated Java tests covering core behavior.
 
 ## Project tree
 

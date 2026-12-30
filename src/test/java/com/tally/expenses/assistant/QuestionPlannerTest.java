@@ -48,6 +48,14 @@ class QuestionPlannerTest {
         } finally { server.stop(0); }
     }
 
+    @Test void unrelatedTextDoesNotTriggerBudgetOrSpendingReports() {
+        var p=new QuestionPlanner(new ObjectMapper(),"");
+        for (var q : List.of("What are the planets?", "Where is Delhi?", "Why is the sky blue?", "Tell me more"))
+            assertEquals(List.of(HELP),p.choose(1,q,false).tools(),q);
+        assertEquals(List.of(PLAN),p.choose(1,"How much money is left?",false).tools());
+        assertEquals(List.of(BREAKDOWN),p.choose(1,"Where did my money go?",false).tools());
+    }
+
     @Test void localModeNeedsNoKey() {
         var p = new QuestionPlanner(new ObjectMapper(),"");
         assertEquals(List.of(COMPARE,BREAKDOWN),p.choose(1,"Compare food spending",false).tools());
