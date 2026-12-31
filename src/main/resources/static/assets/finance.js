@@ -214,7 +214,7 @@ function initFinance(refresh, notify) {
     if (!account) return;
     let photo = account.photo;
     manage('Account settings',
-      '<p id="address"></p><label for="displayName">Full name</label><input id="displayName" maxlength="100" class="form-control" required>'+
+      '<p id="address"></p><button type="button" class="link-button install-tally" data-install-tally hidden>Install Tally</button><label for="displayName">Full name</label><input id="displayName" maxlength="100" class="form-control" required>'+
       '<label for="picture">Profile photo</label><input id="picture" type="file" accept="image/png,image/jpeg,image/webp" class="form-control">'+
       '<button type="button" id="clearPicture" class="link-button">Remove photo</button>'+
       '<label for="unit">Currency</label><select id="unit" class="form-select"><option value="INR">₹ Indian rupee</option><option value="USD">$ US dollar</option></select>'+
@@ -235,6 +235,7 @@ function initFinance(refresh, notify) {
         await api('finance/profile','PUT',{fullName:$('displayName').value.trim(),currency:$('unit').value,photo});
       });
     $('address').textContent = session.user.email;
+    document.dispatchEvent(new Event('tally:install-controls'));
     $('unit').value = account.currency;
     $('displayName').value = account.name;
     $('clearPicture').onclick = () => {

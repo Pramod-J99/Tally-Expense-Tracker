@@ -11,6 +11,14 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
   <link rel="stylesheet" href="/assets/interface.css">
+  <link rel="manifest" href="/assets/tally.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/tally-180.png">
+  <meta name="theme-color" content="#115c48">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tally">
+  <link rel="stylesheet" href="/assets/install.css">
+  <script src="/assets/install.js" defer></script>
 </head>
 <body class="auth-page">
   <main class="auth-layout">
@@ -66,6 +74,7 @@
           <button type="submit" class="btn action" id="authSubmit"><span>Sign in</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#arrow"></use></svg></button>
         </form>
         <button type="button" id="forgot" class="link-button">Forgot password?</button>
+        <button type="button" class="link-button install-tally" data-install-tally hidden>Install Tally</button>
         <dialog id="resetDialog" aria-label="Reset password">
           <h2>Reset password</h2>
           <form id="resetForm" method="dialog">

@@ -1,0 +1,10 @@
+.install-tally {display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 0;font-size:.9rem;min-height:40px;padding:6px 14px;border-radius:14px;background:var(--wash);color:var(--green)}
+.install-tally[hidden] {display:none}
+.install-tally::before {content:"";width:16px;height:16px;background:currentColor;clip-path:polygon(42% 0,58% 0,58% 48%,78% 30%,89% 41%,50% 80%,11% 41%,22% 30%,42% 48%,42% 0,0 0,0 76%,12% 76%,12% 88%,88% 88%,88% 76%,100% 76%,100% 100%,0 100%,0 0)}
+.install-tally:hover {outline:1px solid currentColor}
+#manage .install-tally {margin:8px 0 0}
+#installGuide {width:min(420px,92vw);color:var(--ink);background:var(--surface)}
+#installGuide img {border-radius:15px;margin-bottom:16px}
+#installGuide p {line-height:1.55;margin:14px 0}
+#installGuide small {display:block;color:var(--muted);margin-bottom:20px}
+#installGuide button {width:100%}

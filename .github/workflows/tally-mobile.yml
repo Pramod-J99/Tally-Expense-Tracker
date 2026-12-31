@@ -9,6 +9,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: tally
+          POSTGRES_DB: tally
+          POSTGRES_PASSWORD: tally_local
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tally" --health-interval 5s
+          --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,7 +28,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: maven
       - name: Test server and package Tally
         run: mvn -B -ntp clean verify
       - name: Run browser logic tests
         run: for check in src/test/js/*.cjs; do node "$check" || exit 1; done
+      - name: Check mobile installation in Chromium
+        env:
+          TALLY_TEST_PORT: '18348'
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/test-browser"
+          source "$RUNNER_TEMP/test-browser/bin/activate"
+          pip install -q playwright
+          PORT="$TALLY_TEST_PORT" java -jar target/tally.jar >"$RUNNER_TEMP/server.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --fail --retry 30 --retry-delay 2 --retry-connrefused "http://127.0.0.1:$TALLY_TEST_PORT/actuator/health"
+          python src/test/browser/install.py
+          python src/test/browser/layout.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tally-server
+          path: target/tally.jar
+          if-no-files-found: error
+          retention-days: 30
