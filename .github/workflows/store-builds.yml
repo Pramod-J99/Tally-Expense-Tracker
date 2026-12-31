@@ -1,0 +1,28 @@
+name: Tally store candidates
+on:
+  push:
+    branches: [mobile/store-builds]
+    paths: ['mobile/ios/**', 'mobile/tests/**', '.github/workflows/store-builds.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and launch Tally for iPhone
+        run: |
+          set -e
+          export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
+          xcodebuild -version
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          bash mobile/ios/check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tally-iOS-unsigned
+          path: mobile/out
+          if-no-files-found: error
