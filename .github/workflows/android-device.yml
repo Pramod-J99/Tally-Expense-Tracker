@@ -28,11 +28,18 @@ jobs:
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' "$image" 'emulator'
           sudo chown "$USER" /dev/kvm
           echo no | avdmanager create avd --name phone -k "$image" -d pixel_6
-          emulator @phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          adb start-server
+          df -h /home
+          emulator -accel-check
+          emulator @phone -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader -camera-back none -camera-front none -memory 2048 -partition-size 1024 &
+          pid=$!
+          sleep 5
+          kill -0 $pid
           bash mobile/android/build.sh
           bash mobile/android/check.sh
-          timeout 180 adb wait-for-device
-          timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          timeout 90 adb wait-for-device
+          timeout 260 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          sleep 8
           adb shell input keyevent 82
           adb install mobile/out/Tally-QA.apk
           adb shell am start -W io.github.pramodj99.tally/.MainActivity
