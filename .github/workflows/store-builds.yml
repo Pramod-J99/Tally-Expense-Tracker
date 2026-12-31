@@ -27,7 +27,6 @@ jobs:
           path: mobile/out
           if-no-files-found: error
       - name: Launch on an iPhone simulator
-        timeout-minutes: 6
         run: |
           export DEVELOPER_DIR="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
           bash mobile/ios/simulate.sh
