@@ -1,7 +1,8 @@
 name: Tally mobile checks
 on:
   push:
-    branches: [mobile/install-preview]
+    branches: [mobile/install-preview, mobile/store-builds]
+    paths: ['src/**', 'pom.xml', '.github/workflows/tally-mobile.yml']
   workflow_dispatch:
 permissions:
   contents: read

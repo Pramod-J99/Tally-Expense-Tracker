@@ -223,3 +223,11 @@ dialog {overscroll-behavior:contain;scroll-padding-block:20px}
   #assistant .chat-info span {order:3;width:100%}
   #coachOpen {margin-right:auto}
 }
+
+#calcModes {display:flex;gap:4px;background:var(--canvas);padding:4px;border-radius:14px;margin-bottom:14px}
+#calcModes button {flex:1 1 auto;color:var(--ink);background:transparent;font-size:.88rem;font-weight:650;min-height:42px;border-radius:11px;padding:6px}
+#calcModes button:hover {background:var(--wash)}
+#calcModes button[aria-pressed=true] {background:#11654e;color:white}
+.calc-extra label {display:block;margin:14px 0;color:var(--ink);font-weight:600}
+.calc-extra input {margin-top:5px;font-size:1rem}
+.calc-extra output {display:block;padding:16px;border-radius:14px;background:var(--wash);color:var(--ink);font-weight:650;overflow-wrap:anywhere}

@@ -88,7 +88,7 @@ function initCalculator(openEditor) {
     $('calcKeys').append(button);
   }
   dialog.addEventListener('keydown',event=>{
-    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    if ($('basicPanel').hidden || event.altKey || event.metaKey || event.ctrlKey) return;
     const key=event.key==='Enter' && event.target.closest('#calcKeys') ? '=' : event.key;
     if (/^[0-9+*/.=%-]$/.test(key) || key==='Backspace' || key==='Delete') {
       event.preventDefault();
@@ -96,7 +96,25 @@ function initCalculator(openEditor) {
       $('calcKeys').querySelector('[data-key="'+name+'"]').click();
     }
   });
+  const modes=Array.from($('calcModes').children);
+  const panels=[$('basicPanel'),$('billPanel'),$('dailyPanel')];
+  modes.forEach((button,index)=>{
+    button.onclick=()=>{
+      modes.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===index)));
+      panels.forEach((panel,i)=>panel.hidden=i!==index);
+      panels[index].querySelector('input')?.focus();
+    };
+  });
+  panels.slice(1).forEach((panel,i)=>{
+    const fields=Array.from(panel.querySelectorAll('input'));
+    panel.oninput=()=>{
+      const values=fields.map(input=>input.value.trim());
+      panel.querySelector('output').textContent=planAmount(i,...values,money);
+    };
+    panel.oninput();
+  });
   function open() {
+    modes[0].click();
     const editing=$('editor').open;
     const field=$('amount');
     expr=editing && field.validity.valid && /^\d+(\.\d+)?$/.test(field.value) ? field.value : '';
@@ -115,4 +133,27 @@ function initCalculator(openEditor) {
     $('amount').dispatchEvent(new Event('input',{bubbles:true}));
     $('title').focus();
   };
+}
+
+// Use the calculator's integer units. No payment or ledger update occurs.
+function planAmount(mode, first, second, third, format) {
+  const valid=x=>/^\d{1,9}(?:\.\d{1,2})?$/.test(x);
+  const count=(x,max)=>/^\d{1,3}$/.test(x) && Number(x)>0 && Number(x)<=max;
+  const show=n=>format(n/100);
+  if (!first) return mode ? 'Enter your budget and spending so far.' : 'Enter the bill to see each share.';
+  if (!valid(first)) return 'Enter an amount with up to two decimal places.';
+  const value=calculateCents(first);
+  if (mode) {
+    if (!valid(second) || !count(third,366)) return 'Enter spending and 1 to 366 days.';
+    const left=value-calculateCents(second);
+    return left<0 ? 'Over budget by '+show(-left) :
+      show(Math.floor(left/Number(third)))+' per day · '+show(left)+' left';
+  }
+  const tip=third || '0';
+  if (!value || !count(second,100) || !valid(tip) || Number(tip)>100)
+    return 'Use a positive bill, 1 to 100 people and a tip from 0 to 100%.';
+  const total=calculateCents(first+'+'+tip+'%');
+  const n=Number(second), part=Math.floor(total/n), extra=total%n;
+  const shares=extra ? extra+' × '+show(part+1)+' and '+(n-extra)+' × '+show(part) : show(part)+' each';
+  return shares+' · Total '+show(total);
 }

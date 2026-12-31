@@ -50,6 +50,17 @@ with sync_playwright() as p:
     assert user.ok
     page.evaluate("s=>localStorage.setItem('tally.session',JSON.stringify(s))",user.json())
     page.goto(base+'/dashboard.html')
+    page.click('#openCalc')
+    page.get_by_role("button", name="Split bill", exact=True).click()
+    page.locator('#billPanel input').nth(0).press_sequentially("100")
+    page.locator('#billPanel input').nth(1).fill("3")
+    expect(page.locator('#billPanel output')).to_contain_text('33.34')
+    page.get_by_role("button", name="Daily plan", exact=True).click()
+    for i,v in enumerate(['100','50','3']):
+        page.locator('#dailyPanel input').nth(i).fill(v)
+    expect(page.locator('#dailyPanel output')).to_contain_text('16.66')
+    assert page.evaluate("document.querySelector('#calculator').scrollWidth <= document.querySelector('#calculator').clientWidth")
+    page.keyboard.press("Escape")
     page.click('#profile')
     expect(button).to_be_visible()
     assert page.locator('link[rel=manifest]').get_attribute('href')==link

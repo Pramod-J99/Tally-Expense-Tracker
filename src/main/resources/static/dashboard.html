@@ -374,6 +374,12 @@
       <h2 id="calcHeading">Calculator</h2>
       <button type="button" class="icon-btn" data-close aria-label="Close calculator"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#close"></use></svg></button>
     </div>
+    <div id="calcModes" role="group" aria-label="Calculator mode">
+      <button type="button" aria-pressed="true">Basic</button>
+      <button type="button" aria-pressed="false">Split bill</button>
+      <button type="button" aria-pressed="false">Daily plan</button>
+    </div>
+    <div id="basicPanel">
     <div class="calc-screen">
       <div id="calcExpression" dir="ltr"></div>
       <output id="calcResult" aria-live="polite"></output>
@@ -381,6 +387,19 @@
     <div id="calcKeys" aria-label="Calculator keys"></div>
     <small id="calcHint">Split a bill with ÷ or add a tip with + 10%. Amounts round to two decimals.</small>
     <button class="btn action" type="button" id="useAmount">Use amount</button>
+    </div>
+    <div id="billPanel" class="calc-extra" hidden>
+      <label>Bill amount<input class="form-control" inputmode="decimal" maxlength="13" placeholder="0.00"></label>
+      <label>People (1 to 100)<input class="form-control" inputmode="numeric" maxlength="3" value="2"></label>
+      <label>Tip % (optional)<input class="form-control" inputmode="decimal" maxlength="6" placeholder="0"></label>
+      <output aria-live="polite"></output>
+    </div>
+    <div id="dailyPanel" class="calc-extra" hidden>
+      <label>Budget<input class="form-control" inputmode="decimal" maxlength="13" placeholder="0.00"></label>
+      <label>Already spent<input class="form-control" inputmode="decimal" maxlength="13" placeholder="0.00"></label>
+      <label>Days left (1 to 366)<input class="form-control" inputmode="numeric" maxlength="3" value="7"></label>
+      <output aria-live="polite"></output>
+    </div>
   </dialog>
   <dialog id="editor" aria-labelledby="editorTitle">
     <form id="expenseForm" method="dialog">
