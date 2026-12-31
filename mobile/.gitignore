@@ -1,0 +1,9 @@
+out/
+*.apk
+*.aab
+*.ipa
+*.xcarchive
+*.xcodeproj/
+*.keystore
+*.mobileprovision
+Assets.xcassets/

@@ -2,13 +2,13 @@ name: Tally store candidates
 on:
   push:
     branches: [mobile/store-builds]
-    paths: ['mobile/ios/**', 'mobile/tests/**', '.github/workflows/store-builds.yml']
+    paths: ['mobile/**', '.github/workflows/store-builds.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   ios:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -24,5 +24,30 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Tally-iOS-unsigned
+          path: mobile/out
+          if-no-files-found: error
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Assemble and validate Android App Bundle
+        run: |
+          export BUNDLETOOL="$RUNNER_TEMP/bundletool.jar"
+          curl --fail --location --retry 2 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$BUNDLETOOL"
+          if [ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ] || [ ! -f "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+          fi
+          bash mobile/android/build.sh
+          bash mobile/android/check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tally-Android-unsigned-bundle-and-QA-APK
           path: mobile/out
           if-no-files-found: error
