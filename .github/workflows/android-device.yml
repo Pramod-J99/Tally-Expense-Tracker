@@ -27,7 +27,14 @@ jobs:
           image='system-images;android-35;default;x86_64'
           sdkmanager 'platforms;android-36' 'build-tools;36.0.0' "$image" 'emulator'
           sudo chown "$USER" /dev/kvm
+          export ANDROID_USER_HOME="$HOME/.android" ANDROID_EMULATOR_HOME="$HOME/.android" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --name phone -k "$image" -d pixel_6
+          if [ ! -f "$ANDROID_AVD_HOME/phone.ini" ]; then
+            ini=$(find "$HOME" -name phone.ini -print -quit)
+            cp "$ini" "$ANDROID_AVD_HOME/phone.ini"
+          fi
+          emulator -list-avds
           adb start-server
           df -h /home
           emulator -accel-check
