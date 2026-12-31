@@ -1,0 +1,66 @@
+name: Test Tally on an Android emulator
+on:
+  push:
+    branches: [mobile/store-builds]
+    paths: ['.github/workflows/android-device.yml', 'mobile/android/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Launch the release candidate and check an offline split
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export BUNDLETOOL="$RUNNER_TEMP/bundletool.jar"
+          curl -fsSL --retry 2 https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar -o "$BUNDLETOOL"
+          image='system-images;android-35;default;x86_64'
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' "$image" 'emulator'
+          sudo chown "$USER" /dev/kvm
+          echo no | avdmanager create avd --name phone -k "$image" -d pixel_6
+          emulator @phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          bash mobile/android/build.sh
+          bash mobile/android/check.sh
+          timeout 180 adb wait-for-device
+          timeout 150 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb install mobile/out/Tally-QA.apk
+          adb shell am start -W io.github.pramodj99.tally/.MainActivity
+          python3 - <<'PY'
+          import subprocess, time, re, xml.etree.ElementTree as ET
+          def shell(*args):
+              return subprocess.check_output(['adb','shell',*map(str,args)]).decode()
+          def view():
+              shell('uiautomator','dump','/sdcard/test.xml')
+              return list(ET.fromstring(shell('cat','/sdcard/test.xml')).iter('node'))
+          def find(text):
+              for attempt in range(4):
+                  nodes=view()
+                  for node in nodes:
+                      if text.lower() in node.get('text','').lower(): return node
+                  time.sleep(1)
+              raise AssertionError([n.get('text') for n in nodes])
+          def tap(node):
+              x,y,a,b=map(int,re.findall('[0-9]+',node.get('bounds')))
+              shell('input','tap',(x+a)//2,(y+b)//2)
+          find('Your month in focus')
+          tap(find('Tools'))
+          find('Split a bill')
+          tap(next(n for n in view() if n.get('class')=='android.widget.EditText'))
+          time.sleep(1)
+          shell('input','text',100)
+          if 'mInputShown=true' in shell('dumpsys','input_method'): shell('input','keyevent',4)
+          tap(find('Calculate shares'))
+          find('50.00 each')
+          print('Android sign-in screen, tabs and offline calculation passed')
+          PY
