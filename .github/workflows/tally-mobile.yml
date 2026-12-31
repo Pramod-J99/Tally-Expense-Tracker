@@ -54,3 +54,30 @@ jobs:
           path: target/tally.jar
           if-no-files-found: error
           retention-days: 30
+  android:
+    name: Android preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Locate Android SDK tools
+        run: |
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - name: Test split amounts, build the APK and verify its signature
+        run: bash android/build-preview.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tally-Android-preview
+          path: |
+            android/out/Tally-Preview.apk
+            android/out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
