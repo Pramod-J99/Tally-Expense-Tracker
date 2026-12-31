@@ -1,6 +1,12 @@
 import Foundation
 import SwiftUI
 
+struct Week: Decodable {
+    let currency: String
+    let week: Decimal
+    let priorWeek: Decimal
+}
+
 struct Summary: Decodable {
     struct Row: Decodable {
         let category: String
@@ -24,6 +30,8 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     @Published private(set) var summary: Summary?
     @Published private(set) var busy = false
     @Published var message = ""
+    @Published private(set) var report: Week?
+    var unit: String { report?.currency ?? "" }
     private var token = ""
     private let client: URLSession = {
         let config = URLSessionConfiguration.ephemeral
@@ -53,7 +61,7 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     }
 
     func leave() {
-        token = ""; signedIn = false; summary = nil; message = ""
+        token = ""; signedIn = false; report = nil; summary = nil; message = ""
     }
     private func failed(_ error: Error, saving: Bool = false) {
         switch error {
@@ -88,6 +96,11 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
     }
     private func load() async throws {
         summary = nil
+        report = nil
+        let profile = try await send("finance/assistant/checkup")
+        let week = try JSONDecoder().decode(Week.self,from:profile)
+        guard ["INR","USD"].contains(week.currency) else { throw Issue.rejected }
+        report = week
         let today = Self.date(Date())
         let first = String(today.prefix(8)) + "01"
         let data = try await send("expenses/summary?startDate=\(first)&endDate=\(today)")

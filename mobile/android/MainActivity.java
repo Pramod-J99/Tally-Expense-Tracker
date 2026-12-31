@@ -183,7 +183,8 @@ public final class MainActivity extends Activity {
 
     private LinearLayout account;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
-    private String token;
+    private String token, currency;
+    private TextView amountLabel;
     private Button primary,refresh,exit;
     private TextView status,summary;
     private boolean busy;
@@ -198,6 +199,7 @@ public final class MainActivity extends Activity {
         EditText e=place(account,new EditText(this),5);
         e.setId(View.generateViewId());
         caption.setLabelFor(e.getId());
+        if(label.equals("Amount")) amountLabel=caption;
         e.setInputType(type);
         e.setTextSize(17);
         e.setTextColor(INK);
@@ -207,7 +209,7 @@ public final class MainActivity extends Activity {
         return e;
     }
     private void signIn(String message) {
-        token=null;
+        token=null; currency=null; amountLabel=null;
         refresh=exit=null;
         account.removeAllViews();
         text(account,"Your month in focus",23,INK,0);
@@ -231,7 +233,7 @@ public final class MainActivity extends Activity {
     private interface Task { Runnable run() throws Exception; }
     private void enable(boolean active) {
         busy=!active;
-        primary.setEnabled(active);
+        primary.setEnabled(active && (token==null || currency!=null));
         if(refresh!=null) { refresh.setEnabled(active); exit.setEnabled(active); }
     }
     private void request(boolean saving, Task job) {
@@ -263,7 +265,7 @@ public final class MainActivity extends Activity {
         refresh.setOnClickListener(v->load(""));
         text(account,"Record an expense today",19,INK,18);
         EditText title=field("What did you buy?",InputType.TYPE_CLASS_TEXT,120);
-        EditText cost=field("Amount (INR)",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL,14);
+        EditText cost=field("Amount",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL,14);
         String[] labels={"FOOD","TRANSPORT","UTILITIES","ENTERTAINMENT","HEALTHCARE","SHOPPING","OTHER"};
         Spinner category=place(account,new Spinner(this),8);
         category.setMinimumHeight(dp(48));
@@ -300,16 +302,29 @@ public final class MainActivity extends Activity {
         LocalDate end=LocalDate.now();
         String key=token;
         summary.setText("");
+        currency=null;
+        amountLabel.setText("Amount");
         request(false,()->{
+            JSONObject report=Api.send("finance/assistant/checkup",key,null);
+            String unit=report.getString("currency");
+            if(!unit.equals("INR") && !unit.equals("USD")) throw new IllegalArgumentException();
+            String symbol=unit.equals("INR") ? "₹" : "$";
             JSONObject data=Api.send("expenses/summary?startDate="+end.withDayOfMonth(1)+"&endDate="+end,key,null);
-            StringBuilder s=new StringBuilder("₹"+data.getString("total")+"  •  "+data.getLong("count")+" expenses");
+            StringBuilder s=new StringBuilder(symbol+data.getString("total")+"  •  "+data.getLong("count")+" expenses");
             JSONArray categories=data.getJSONArray("categories");
             for(int i=0;i<categories.length();i++){
                 JSONObject row=categories.getJSONObject(i);
                 s.append("\n").append(row.isNull("customCategory") ? row.getString("category") : row.getString("customCategory"))
-                 .append("   ₹").append(row.getString("amount"));
+                 .append("   ").append(symbol).append(row.getString("amount"));
             }
-            return ()->{summary.setText(s.toString());status.setText(message);};
+            s.append("\n\nLast 7 days   ").append(symbol).append(report.getString("week"))
+             .append("\nPrevious 7 days   ").append(symbol).append(report.getString("priorWeek"));
+            return ()->{
+                currency=unit;
+                amountLabel.setText("Amount ("+unit+")");
+                primary.setEnabled(true);
+                summary.setText(s.toString());status.setText(message);
+            };
         });
     }
     @Override protected void onDestroy() {

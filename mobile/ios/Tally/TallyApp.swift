@@ -35,26 +35,36 @@ struct Hero: View {
 
 struct Tracker: View {
     @ObservedObject var model: Ledger
-    @State private var email = "", password = "", name = "", amount = "", category = "FOOD"
+    @State private var email = ""
+    @State private var password = ""
+    @State private var name = ""
+    @State private var amount = ""
+    @State private var category = "FOOD"
     var body: some View {
         NavigationStack {
             Form {
                 if model.signedIn {
                     if let summary = model.summary {
-                        Hero(label:"This month through today",title:summary.total.formatted(.currency(code:"INR")),
+                        Hero(label:"This month through today",title:summary.total.formatted(.currency(code:model.unit)),
                              detail:"\(summary.count) expenses")
+                        if let report = model.report {
+                            Section("Weekly spending") {
+                                LabeledContent("Last 7 days",value:report.week.formatted(.currency(code:model.unit)))
+                                LabeledContent("Previous 7 days",value:report.priorWeek.formatted(.currency(code:model.unit)))
+                            }
+                        }
                         if !summary.categories.isEmpty {
                             Section("Spending by category") {
                                 ForEach(Array(summary.categories.enumerated()),id:\.offset) { _, item in
                                     LabeledContent(item.customCategory ?? item.category.capitalized,
-                                                   value:item.amount.formatted(.currency(code:"INR")))
+                                                   value:item.amount.formatted(.currency(code:model.unit)))
                                 }
                             }
                         }
                     }
                     Section("Record an expense today") {
                         TextField("What did you buy?",text:$name)
-                        TextField("Amount in INR",text:$amount).keyboardType(.decimalPad)
+                        TextField("Amount in \(model.unit)",text:$amount).keyboardType(.decimalPad)
                         Picker("Category",selection:$category) {
                             ForEach(categories,id:\.self) { Text($0.capitalized) }
                         }
@@ -62,7 +72,7 @@ struct Tracker: View {
                         let value = Money.paise(amount) ?? 0
                         Button("Save expense") {
                             Task { if await model.save(title,value,category) { name = ""; amount = "" } }
-                        }.disabled(value < 1 || title.isEmpty || title.utf16.count > 120)
+                        }.disabled(model.unit.isEmpty || value < 1 || title.isEmpty || title.utf16.count > 120)
                     }
                     Button("Refresh month") { Task { await model.refresh() } }
                     Button("Sign out",role:.destructive) {
@@ -91,7 +101,12 @@ struct Tracker: View {
 }
 
 struct Tools: View {
-    @State private var amount = "", people = "2", tip = "", budget = "", spent = "", days = "7"
+    @State private var amount = ""
+    @State private var people = "2"
+    @State private var tip = ""
+    @State private var budget = ""
+    @State private var spent = ""
+    @State private var days = "7"
     var body: some View {
         NavigationStack {
             Form {
