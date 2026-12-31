@@ -1,0 +1,39 @@
+name: Verify Tally on Render
+on:
+  push:
+    branches: [checks/render-mobile]
+permissions: {}
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read public landing page, health and install assets
+        run: |
+          python3 - <<'PY'
+          import json, time, urllib.request, struct
+          base = 'https://tally-expense-tracker.onrender.com'
+          def read(path):
+              with urllib.request.urlopen(base + path, timeout=15) as response:
+                  assert response.status == 200
+                  assert response.geturl() == base + path
+                  return response.read(2000000)
+          for attempt in range(12):
+              try:
+                  page = read('/')
+                  assert b'data-install-tally' in page and b'/assets/tally.webmanifest' in page, 'Waiting for new version'
+                  assert json.loads(read('/actuator/health'))['status'] == 'UP'
+                  manifest = json.loads(read('/assets/tally.webmanifest'))
+                  assert manifest['display'] == 'standalone'
+                  assert b'beforeinstallprompt' in read('/assets/install.js')
+                  for size, suffix in [(192,'192'), (512,'512'), (512,'512m')]:
+                      icon = read('/assets/tally-' + suffix + '.png')
+                      assert struct.unpack('>II',icon[16:24]) == (size, size)
+                  print('Live Tally landing page, health, installation script, manifest and three icons passed')
+                  break
+              except Exception as ex:
+                  if attempt == 11:
+                      raise
+                  print('Retrying deployment check', type(ex).__name__)
+                  time.sleep(12)
+          PY
